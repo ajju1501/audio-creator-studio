@@ -75,7 +75,9 @@ export function Cast({ state, version }: { state: State; version: Version }) {
   const full = characters.length >= LIMITS.characters;
   return (
     <section id="cast" aria-labelledby="cast-title">
-      <h2 id="cast-title">Cast</h2>
+      <div className="section-top">
+        <div><h2 id="cast-title">Cast</h2><p className="hint">Press Hear to try a voice. Open a card to change it.</p></div>
+      </div>
       <ul className="people">
         {characters.map((character, index) => <Person key={character.id} {...{ character, index, version, state }} />)}
       </ul>

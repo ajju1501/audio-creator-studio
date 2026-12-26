@@ -10,7 +10,7 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
 2. **Makes the voices.** Each voice is listened to again, and lines with wrong or missing words are pointed out.
 3. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
 4. **Makes other languages.** The same episode can be made in Telugu, Hindi, Tamil, English, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia.
-5. **Gives you files.** Download one MP3, or a ZIP with a track for each character, music, effects and subtitles.
+5. **Gives you files.** Download the final MP3, voices only, music only or effects only, or a ZIP with a track for each character and subtitles.
 
 Two sample stories play at once in four languages, without using any credits.
 

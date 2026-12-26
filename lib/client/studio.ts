@@ -11,6 +11,7 @@ import {
 } from './project';
 import type { ClipKey, Project, SavedCheck, Version } from './project';
 import { runQueue } from './queue';
+import { joinVoices, wavesOf } from './waves';
 import type { ClipStore } from './storage';
 
 export interface Deps {
@@ -27,6 +28,8 @@ export type Work =
   | { kind: 'analyze' }
   | { kind: 'translate'; to: Language }
   | { kind: 'make'; language: Language; done: number; failed: number; total: number };
+/** The final mix, one part of it, or everything for a video editor. */
+export type FileKind = 'mp3' | 'voices' | 'music' | 'effects' | 'zip';
 export interface LineStatus { busy?: 'making' | 'playing'; error?: string }
 export interface Notice { id: number; text: string; bad?: boolean; undo?: () => void }
 
@@ -42,7 +45,7 @@ export interface State {
   renders: Partial<Record<Language, { signature: string; track: Track }>>;
   rendering: Language | null;
   renderError: string;
-  packing: 'mp3' | 'zip' | null;
+  packing: FileKind | null;
   packError: string;
   notice: Notice | null;
   notSaving: boolean;
@@ -515,8 +518,9 @@ export class Studio {
       const clips = await this.clipsFor(version);
       const { renderEpisode } = await this.deps.engine();
       // Only the final mix is kept. Separate tracks for every language would fill a phone's memory.
-      const { mix, timeline, duration } = await renderEpisode(episode, clips, project.mix);
-      if (!session.aborted) this.set({ renders: { ...this.state.renders, [language]: { signature, track: { audio: mix, timeline, duration } } } });
+      const rendered = await renderEpisode(episode, clips, project.mix);
+      const { mix, timeline, duration } = rendered;
+      if (!session.aborted) this.set({ renders: { ...this.state.renders, [language]: { signature, track: { audio: mix, timeline, duration, waves: wavesOf(rendered) } } } });
     } catch (error) {
       this.failedRender = signature;
       if (!session.aborted) this.set({ renderError: messageOf(error) });
@@ -539,7 +543,7 @@ export class Studio {
 
   // ---- Files
 
-  async download(kind: 'mp3' | 'zip') {
+  async download(kind: FileKind) {
     const version = this.version;
     if (!version || this.state.packing) return;
     const session = this.session.signal;
@@ -557,12 +561,14 @@ export class Studio {
       } else {
         const episode = playableEpisode(project, version, have);
         const rendered = await engine.renderEpisode(episode, await this.clipsFor(version), project.mix);
-        file = kind === 'mp3' ? await engine.toMp3(rendered.mix) : await engine.buildZip(episode, rendered);
+        file = kind === 'zip' ? await engine.buildZip(episode, rendered)
+          : await engine.toMp3(kind === 'voices' ? joinVoices(rendered) : kind === 'mp3' ? rendered.mix : rendered[kind]);
       }
       if (session.aborted) return;
-      this.deps.download(file, `${name}.${kind}`);
+      const part = kind === 'voices' ? ' - voices only' : kind === 'music' ? ' - music only' : kind === 'effects' ? ' - effects only' : '';
+      this.deps.download(file, `${name}${part}.${kind === 'zip' ? 'zip' : 'mp3'}`);
       this.set({ packing: null });
-      this.notify(`${kind === 'mp3' ? 'MP3' : 'ZIP'} saved to your downloads.`);
+      this.notify(`${kind === 'zip' ? 'ZIP' : 'MP3'} saved to your downloads.`);
     } catch (error) {
       if (!session.aborted) this.set({ packing: null, packError: messageOf(error) });
     }

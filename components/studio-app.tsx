@@ -1,16 +1,60 @@
 'use client';
 import { useEffect } from 'react';
+import { linesOf, tally } from '../lib/client/project';
+import type { Version } from '../lib/client/project';
+import type { State } from '../lib/client/studio';
+import { speakerLabel } from '../lib/client/voices';
+import { NATIVE, count } from '../lib/client/words';
+import { LANGUAGES } from '../lib/types';
+import type { Language } from '../lib/types';
 import { Cast } from './cast';
-import { Dock } from './dock';
-import { Download, Languages, Listen } from './listen';
+import { Download, Languages, Listen, MainAction, useTiming } from './listen';
+import { GrowingText, Icon } from './bits';
 import { Samples, ScriptBox } from './script-box';
 import { Scenes } from './scenes';
 import { studio, useQuestion, useStudio } from './use-studio';
 
+function Hero({ state, version }: { state: State; version: Version }) {
+  const { project } = state;
+  const { episode } = version;
+  const { track, duration } = useTiming(state, version);
+  const versions = Object.keys(project.versions) as Language[];
+  const { none, outdated } = tally(project, version, state.have);
+  const finished = Boolean(track) && !state.work && none + outdated === 0; // Then the player just below has the play button.
+  return (
+    <div className="hero">
+      <div className="hero-top">
+        <div className="tabs" role="group" aria-label="Language">
+          {versions.map((code) => (
+            <button key={code} type="button" aria-pressed={code === episode.language} onClick={() => studio.show(code)}>
+              <span lang={code}>{NATIVE[code]}</span>{code !== 'en-IN' && <small>{LANGUAGES[code]}</small>}
+            </button>
+          ))}
+          <a href="#languages"><Icon name="plus" /> Language</a>
+        </div>
+        <ul className="cast-line">
+          {episode.characters.map((character, dye) => (
+            <li key={character.id} data-dye={dye}><strong>{character.name}</strong> <code>{speakerLabel(character.voice.speaker).split(',')[0]}</code></li>
+          ))}
+        </ul>
+      </div>
+      <p className="facts">{count(episode.scenes.length, 'scene')}<i />{count(linesOf(episode).length, 'line')}<i /><code>{track ? '' : '~'}{Math.round(duration)}s</code></p>
+      <GrowingText className="title" lang={episode.language} value={episode.title} maxLength={120} aria-label="Episode title"
+        onChange={(event) => studio.edit((old) => ({ ...old, title: event.target.value.replace(/\n/g, ' ') }))} />
+      <div className="hero-end">
+        <p className="lead">{version.voiced
+          ? 'Your episode is ready to play. Change any line, voice or level, and download the files you need.'
+          : 'Check the cast and the lines below, then make the voices. Music and effects are added for you.'}</p>
+        <div className="row">{!finished && <MainAction state={state} version={version} />}<a className={finished ? 'button main' : 'button'} href="#downloads"><Icon name="save" /> Downloads</a></div>
+      </div>
+    </div>
+  );
+}
+
 export function StudioApp() {
   const state = useStudio();
   const { question, dialog, ask, close } = useQuestion();
-  const { project, notice, ready, notSaving, work } = state;
+  const { project, notice, ready, notSaving } = state;
   const version = project.active ? project.versions[project.active] : undefined;
   const opened = version && project.source;
 
@@ -29,50 +73,52 @@ export function StudioApp() {
   return (
     <div className="app" data-open={version ? true : undefined}>
       <header className="top">
-        <h1>Audio Creator Studio</h1>
-        {ready && (version || project.script.trim()) && (
-          <div className="top-tools">
-            <span className={notSaving ? 'save bad' : 'save'} role={notSaving ? 'alert' : undefined}>
-              {notSaving ? 'Not saved: this browser is out of space or blocks saving' : 'Saved in this browser'}
-            </span>
-            <button type="button" className="quiet" onClick={startOver}>Start over</button>
-          </div>
-        )}
+        <div className="wide">
+          <h1>Audio Creator Studio</h1>
+          {version && (
+            <nav aria-label="On this page">
+              <a href="#studio">Studio</a><a href="#cast">Cast</a><a href="#downloads">Downloads</a><a href="#lines">Script</a><a href="#languages">Languages</a>
+            </nav>
+          )}
+          {version && <MainAction state={state} version={version} />}
+        </div>
       </header>
 
       {version ? (
-        <main className="work">
-          <div className="work-head">
-            <input className="title" lang={version.episode.language} value={version.episode.title} maxLength={120} aria-label="Episode title"
-              onChange={(event) => studio.edit((episode) => ({ ...episode, title: event.target.value }))} />
-            <nav aria-label="On this page">
-              <a href="#cast">Cast</a><a href="#lines">Script</a><a href="#listen">Listen</a><a href="#languages">Languages</a><a href="#download">Download</a>
-            </nav>
-            <details className="source-script">
-              <summary>Original script</summary>
-              <ScriptBox state={state} ask={ask} />
-            </details>
-          </div>
-          <div className="work-main">
-            <Cast state={state} version={version} />
-            <Scenes state={state} version={version} />
-          </div>
-          <aside className="side" aria-label="Finish the episode">
-            <Listen state={state} version={version} />
-            <Languages state={state} version={version} ask={ask} />
-            <Download state={state} version={version} />
-          </aside>
+        <main className="wide work">
+          <Hero state={state} version={version} />
+          <Listen state={state} version={version} />
+          <Cast state={state} version={version} />
+          <Download state={state} version={version} />
+          <Scenes state={state} version={version} />
+          <Languages state={state} version={version} ask={ask} />
+          <details className="source-script">
+            <summary>Original script</summary>
+            <ScriptBox state={state} ask={ask} />
+          </details>
         </main>
       ) : (
-        <main className="begin">
-          <p className="lead">Paste a story. Each character gets a voice, each scene gets music, and you get files for your video editor.</p>
+        <main className="wide begin">
+          <div className="begin-top">
+            <h2>Paste a story.<br />Hear the whole cast.</h2>
+            <p className="lead">Every character gets a fitting voice, every scene gets Indian background music, and you get MP3 files ready for your video editor, in 11 languages.</p>
+          </div>
           <ScriptBox state={state} ask={ask} />
           <Samples state={state} ask={ask} />
         </main>
       )}
 
-      <footer>Built with Sarvam AI</footer>
-      {version && work?.kind !== 'analyze' && <Dock state={state} version={version} />}
+      <footer className="wide">
+        <span>Built with Sarvam AI</span>
+        {ready && (version || project.script.trim()) && (
+          <>
+            <span className={notSaving ? 'save bad' : 'save'} role={notSaving ? 'alert' : undefined}>
+              {notSaving ? 'Not saved: this browser is out of space or blocks saving' : 'Saved in this browser'}
+            </span>
+            <button type="button" onClick={startOver}>Start over</button>
+          </>
+        )}
+      </footer>
 
       <div className="notices" role="status">
         {notice && (

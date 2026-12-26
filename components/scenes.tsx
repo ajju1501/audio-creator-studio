@@ -8,6 +8,7 @@ import { EFFECT_NAMES, MOOD_NAMES } from '../lib/client/words';
 import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../lib/types';
 import type { Effect, Line, Mood, Scene } from '../lib/types';
 import { Field, GrowingText, Icon, Spinner } from './bits';
+import { useTiming } from './listen';
 import { studio, usePlayer } from './use-studio';
 
 type RowProps = { state: State; version: Version; scene: Scene; line: Line; number: number; original?: string; onAdd: () => void; canAdd: boolean };
@@ -27,13 +28,11 @@ function Row({ state, version, scene, line, number, original, onAdd, canAdd }: R
   const word = status?.busy === 'making' ? 'Making' : clip === 'outdated' ? 'Out of date' : clip === 'current' ? 'Ready' : clip === 'empty' ? 'No text' : version.voiced ? 'Not made yet' : '';
   return (
     <li className="line" data-dye={dye} data-speaking={speaking || undefined} aria-current={speaking || undefined}>
-      <div className="line-top">
-        <select className="speaker" value={line.characterId} aria-label={`Who says ${label}`}
-          onChange={(event) => studio.edit(setLine(line.id, { characterId: event.target.value }))}>
-          {episode.characters.map((character) => <option key={character.id} value={character.id}>{character.name || 'Unnamed'}</option>)}
-        </select>
-        {word && <span className="clip" data-clip={status?.busy ? 'busy' : clip}>{word}</span>}
-      </div>
+      <select className="speaker" value={line.characterId} aria-label={`Who says ${label}`}
+        onChange={(event) => studio.edit(setLine(line.id, { characterId: event.target.value }))}>
+        {episode.characters.map((character) => <option key={character.id} value={character.id}>{character.name || 'Unnamed'}</option>)}
+      </select>
+      <div className="line-text">
       <GrowingText id={line.id} lang={episode.language} value={line.text} aria-label={`Text of ${label}`} aria-invalid={long || undefined}
         placeholder="What do they say?" onChange={(event) => studio.edit(setLine(line.id, { text: event.target.value }))} />
       {original !== undefined && original !== line.text && <p className="original" lang={project.source ?? undefined}>{original}</p>}
@@ -53,7 +52,9 @@ function Row({ state, version, scene, line, number, original, onAdd, canAdd }: R
           </div>
         </div>
       )}
+      </div>
       <div className="line-tools">
+        {word && word !== 'Ready' && <span className="clip" data-clip={status?.busy ? 'busy' : clip}>{word}</span>}
         <button type="button" className="quiet" disabled={status?.busy === 'making' || clip === 'empty'} onClick={() => void studio.hearLine(line.id)}
           aria-label={status?.busy === 'playing' ? `Stop ${label}` : `Hear ${label}`}>
           {status?.busy === 'making' ? <Spinner /> : <Icon name={status?.busy === 'playing' ? 'stop' : 'play'} />}{status?.busy === 'playing' ? 'Stop' : 'Hear'}
@@ -63,7 +64,6 @@ function Row({ state, version, scene, line, number, original, onAdd, canAdd }: R
           <option value="">No effect</option>
           {EFFECTS.map((effect) => <option key={effect} value={effect}>{EFFECT_NAMES[effect]}</option>)}
         </select>
-        <span className="spacer" />
         {clip === 'current' && !flagged && (
           <button type="button" className="quiet only-icon" disabled={Boolean(status?.busy)} onClick={() => void studio.makeAgain(line.id)}
             aria-label={`Make ${label} again`} title="Make this voice again"><Icon name="again" /></button>
@@ -87,18 +87,26 @@ export function Scenes({ state, version }: { state: State; version: Version }) {
     if (added.current) document.getElementById(added.current)?.focus();
     added.current = '';
   });
+  const { track, timeline } = useTiming(state, version);
+  const span = (scene: Scene) => {
+    const own = timeline.filter((line) => scene.lines.some((other) => other.id === line.lineId));
+    return own.length ? `${track ? '' : '~'}${Math.floor(own[0].start)}–${Math.ceil(own.at(-1)!.end)}s` : '';
+  };
   let number = 0;
   return (
     <section id="lines" aria-labelledby="lines-title">
-      <h2 id="lines-title">Script</h2>
+      <div className="section-top">
+        <div><h2 id="lines-title">Script</h2><p className="hint">Change any words, speaker or effect. Only the lines you change need a new voice.</p></div>
+      </div>
       {originals && !version.voiced && (
         <p className="review">Read the {LANGUAGES[episode.language]} text and fix anything that sounds wrong. The original is under each line. No voices have been made yet.</p>
       )}
       {episode.scenes.map((scene, index) => (
         <div className="scene" key={scene.id} role="group" aria-label={`Scene ${index + 1}`}>
           <div className="scene-top">
-            <input className="scene-title" value={scene.title} maxLength={120} lang={episode.language} aria-label={`Title of scene ${index + 1}`}
-              onChange={(event) => studio.edit(setScene(scene.id, { title: event.target.value }))} />
+            <p className="scene-number">Scene {index + 1} <code>{span(scene)}</code></p>
+            <GrowingText className="scene-title" value={scene.title} maxLength={120} lang={episode.language} aria-label={`Title of scene ${index + 1}`}
+              onChange={(event) => studio.edit(setScene(scene.id, { title: event.target.value.replace(/\n/g, ' ') }))} />
             <Field label="Music">
               <select value={scene.mood} onChange={(event) => studio.edit(setScene(scene.id, { mood: event.target.value as Mood }))}>
                 {MOODS.map((mood) => <option key={mood} value={mood}>{MOOD_NAMES[mood]}</option>)}

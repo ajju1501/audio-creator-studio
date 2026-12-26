@@ -1,8 +1,9 @@
 // Plays the finished episode and single lines through Web Audio.
 import { lineAt, samePlace } from './project';
 import type { TimedLine } from '../types';
+import type { Waves } from './waves';
 
-export interface Track { audio: AudioBuffer; timeline: TimedLine[]; duration: number }
+export interface Track { audio: AudioBuffer; timeline: TimedLine[]; duration: number; waves: Waves }
 type Listener = () => void;
 
 export class Player {

@@ -27,7 +27,7 @@ function setup(speak: (request: SpeakRequest, signal?: AbortSignal) => Promise<A
     engine: async () => ({
       renderEpisode: async (episode: Episode) => {
         box.renders.push(episode.language);
-        return { duration: 1, timeline: [], mix: {}, music: {}, effects: {}, voices: {} } as never;
+        return { duration: 1, timeline: [], mix: silent, music: silent, effects: silent, voices: {} } as never;
       },
       toMp3: async () => new Blob(), buildZip: async () => new Blob(),
     }),
@@ -37,6 +37,7 @@ function setup(speak: (request: SpeakRequest, signal?: AbortSignal) => Promise<A
   const studio = new Studio(deps);
   return { studio, box, deps, saved };
 }
+const silent = { length: 0, getChannelData: () => new Float32Array() };
 const clip = () => new ArrayBuffer(200);
 const lines = (studio: Studio) => linesOf(studio.version!.episode);
 const clipOf = (studio: Studio, at: number) => clipState(studio.state.project, studio.version!, lines(studio)[at], studio.state.have);

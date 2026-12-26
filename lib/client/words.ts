@@ -18,6 +18,13 @@ export const EFFECT_NAMES: Record<Effect, string> = {
 export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
+/** 72.46 -> '01:12.4' */
+export const studioClock = (seconds: number) => {
+  const tenths = Math.floor(seconds * 10 + 1e-6);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(tenths / 600))}:${pad(Math.floor(tenths / 10) % 60)}.${tenths % 10}`;
+};
+
 const BLOCKS: [RegExp, Language][] = [
   [/[\u0C00-\u0C7F]/g, 'te-IN'], [/[\u0900-\u0963\u0966-\u097F]/g, 'hi-IN'], [/[\u0B80-\u0BFF]/g, 'ta-IN'], [/[\u0C80-\u0CFF]/g, 'kn-IN'],
   [/[\u0D00-\u0D7F]/g, 'ml-IN'], [/[\u0980-\u09FF]/g, 'bn-IN'], [/[\u0A80-\u0AFF]/g, 'gu-IN'], [/[\u0A00-\u0A7F]/g, 'pa-IN'],
