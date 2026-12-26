@@ -1,9 +1,10 @@
-// Rate limits and the daily spending cap, kept in this process's memory.
+// Rate limits and the daily spending cap.
 //
-// LIMITATION: on serverless hosting each instance has its own memory and it is lost on restart, so the
-// real total can go over the cap. Before relying on it there, write a UsageStore backed by shared
-// storage (for example Redis) and create it in `current` below. Nothing else needs to change.
+// Counters live in shared Redis when the host provides one (KV_REST_API_URL and KV_REST_API_TOKEN).
+// Otherwise they live in this process's memory, which is exact for one server. On serverless hosting
+// without Redis each instance counts alone, so the real total can go over the cap.
 import { AppError } from './errors';
+import { RedisUsage } from './redis-usage';
 import { shared } from './shared';
 
 export interface UsageStore {
@@ -52,7 +53,11 @@ export class MemoryUsage implements UsageStore {
   }
 }
 
-const current = shared<{ usage: UsageStore }>('usage', () => ({ usage: new MemoryUsage() }));
+function chooseStore(): UsageStore {
+  const { KV_REST_API_URL: url, KV_REST_API_TOKEN: token } = process.env;
+  return url && token ? new RedisUsage(url, token, new MemoryUsage()) : new MemoryUsage();
+}
+const current = shared<{ usage: UsageStore }>('usage', () => ({ usage: chooseStore() }));
 export const setUsageStore = (store: UsageStore) => void (current.usage = store);
 
 export type Route = 'analyze' | 'speak' | 'translate' | 'check';
