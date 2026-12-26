@@ -1,0 +1,13 @@
+{
+  "name": "audio-creator-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Turn one story script into a full-cast Indian audio episode, built on Sarvam AI.",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "voice-test": "node --env-file-if-exists=.env voice-test/run.mjs",
+    "voice-test:dry": "node voice-test/run.mjs --dry-run",
+    "test": "node --test"
+  }
+}
