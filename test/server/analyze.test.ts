@@ -180,3 +180,29 @@ test('bad requests are refused before anything is paid for', async (t) => {
   }
   assert.equal(seen.length, 0);
 });
+
+test('numbered scene headings split scenes that the model ran together', () => {
+  const lines = [line('Ravi', 'Who ate the mangoes?'), line('Nani', 'Look up slowly.'), line('Ravi', 'It is a monkey!')];
+  const reply = (scenes: object[]) => JSON.stringify({ title: 'T', characters: [{ name: 'Ravi', role: 'boy' }, { name: 'Nani', role: 'grandmother' }], scenes });
+  const story = (one: string, two: string) => `${one}\nRavi: Who ate the mangoes?\nNani: Look up slowly.\n\n${two}\nRavi: It is a monkey!`;
+  const split = (one: string, two: string, scenes: object[] = [{ title: 'Orchard', mood: 'playful', lines }]) =>
+    readDraft(reply(scenes), story(one, two), 'en-IN')!.scenes.map((s) => [s.title, s.mood, s.lines.length]);
+
+  assert.deepEqual(split('Scene 1: Under the tree', '**Scene 2 - On the branch**'), [['Under the tree', 'playful', 2], ['On the branch', 'playful', 1]]);
+  assert.deepEqual(split('[00:01] SCENE ONE', '[00:20] Scene Two'), [['Orchard', 'playful', 2], ['', 'playful', 1]]);
+  assert.deepEqual(split('దృశ్యం 1: చెట్టు కింద', 'దృశ్యం 2: కొమ్మ మీద').map(([title]) => title), ['చెట్టు కింద', 'కొమ్మ మీద']);
+  assert.deepEqual(split('दृश्य १: पेड़ के नीचे', 'दृश्य २: डाल पर').map(([title]) => title), ['पेड़ के नीचे', 'डाल पर']);
+  assert.deepEqual(split('', 'Scenery is nice here'), [['Orchard', 'playful', 3]]);
+  const already = [{ title: 'A', mood: 'calm', lines: lines.slice(0, 2) }, { title: 'B', mood: 'tense', lines: lines.slice(2) }];
+  assert.deepEqual(split('Scene 1', 'Scene 2', already), [['A', 'calm', 2], ['B', 'tense', 1]]);
+  const tooMany = [{ title: 'A', mood: 'calm', lines: lines.slice(0, 1) }, { title: 'A2', mood: 'calm', lines: lines.slice(1, 2) }, already[1]];
+  assert.deepEqual(split('Scene 1: Tree', 'Scene 2: Branch', tooMany), [['Tree', 'calm', 2], ['Branch', 'tense', 1]]);
+});
+
+test('a title on top of the script is not read aloud', () => {
+  const reply = (title: string) => JSON.stringify({ title, characters: [{ name: 'Narrator', role: 'narrator' }, { name: 'Ravi', role: 'boy' }], scenes: [{ title: 'Orchard', mood: 'calm', lines: [line('Narrator', 'The Mango Thief'), line('Ravi', 'Who ate the mangoes?')] }] });
+  const spoken = (script: string, title = 'The Mango Thief') => readDraft(reply(title), script, 'en-IN')!.scenes.flatMap((s) => s.lines.map((l) => l.text));
+  assert.deepEqual(spoken('The Mango Thief\n\nRavi: Who ate the mangoes?'), ['Who ate the mangoes?']);
+  assert.deepEqual(spoken('**The Mango Thief**\n\nScene 1: Orchard\nRavi: Who ate the mangoes?'), ['Who ate the mangoes?']);
+  assert.equal(spoken('The Mango Thief\n\nRavi: Who ate the mangoes?', 'Another title').length, 2);
+});

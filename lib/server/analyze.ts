@@ -15,7 +15,7 @@ export const ROLES: readonly Role[] = ['girl', 'boy', 'woman', 'man', 'grandmoth
 const LINE_TARGET = 320;
 // Room for the longest honest reply. Without this a reply stuck in a loop runs, and bills, up to a far higher limit.
 export const maxTokensFor = (script: string) => 1000 + countChars(script);
-const CACHE_VERSION = '2'; // Raise this when the prompt or the checks change.
+const CACHE_VERSION = '3'; // Raise this when the prompt or the checks change.
 
 const text = { type: 'string' };
 const object = (properties: Record<string, object>) => ({
@@ -205,6 +205,28 @@ function parseReply(reply: string): { data: Record<string, unknown>; cut: boolea
   return null;
 }
 
+const HEADING = /^(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?)?[ \t#*_[(]*(?:scene|दृश्य|सीन|प्रवेश|దృశ్యం|సన్నివేశం|సీన్|காட்சி|ದೃಶ್ಯ|രംഗം|দৃশ্য|દ્રશ્ય|દૃશ્ય|ਦ੍ਰਿਸ਼|ଦୃଶ୍ୟ)[ \t]*[-#]?[ \t]*(?:\p{Nd}+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)(?![\p{L}\p{M}\p{Nd}])([^\n]*)$/gimu;
+
+/** If the author numbered the scenes, those are the scenes, however the model grouped the lines. */
+function splitAtHeadings(scenes: DraftScene[], script: string): DraftScene[] {
+  const headings = [...script.matchAll(HEADING)].map((m) => ({ at: m.index, title: tidy(m[1].replace(/^[\s:：.,)\]*_–—-]+|[\s)\]*_]+$/g, ''), 80) }));
+  const groups = new Map<number, { line: DraftLine; from: DraftScene }[]>();
+  for (const from of scenes) {
+    for (const line of from.lines) {
+      const heading = headings.findLastIndex(({ at }) => at < line.at);
+      groups.set(heading, [...(groups.get(heading) ?? []), { line, from }]);
+    }
+  }
+  if (groups.size < 2) return scenes;
+  const used = new Set<DraftScene>();
+  return [...groups].sort(([a], [b]) => a - b).map(([heading, group]) => {
+    const { from } = group[0];
+    const title = headings[heading]?.title || (used.has(from) ? '' : from.title);
+    used.add(from);
+    return { title, mood: from.mood, lines: group.map(({ line }) => line).sort((a, b) => a.at - b.at) };
+  });
+}
+
 /** Checks a model reply against the script. Returns null if it is not usable at all. */
 export function readDraft(reply: string, script: string, language: Language = 'en-IN', earlier: Draft['characters'] = []): Draft | null {
   const parsed = parseReply(reply);
@@ -366,7 +388,13 @@ export function readDraft(reply: string, script: string, language: Language = 'e
   // A reply that looped after copying everything is fine as it is. Otherwise say why it failed.
   if (cut && problems.length) problems.unshift('The reply went on too long and was cut off. Write each line once and stop after the last one.');
 
-  return { title: tidy(data.title, 100), characters: [...people.values()], scenes: scenes.filter((s) => s.lines.length > 0), problems };
+  // The title on top of a script is not speech.
+  const top = scenes.flatMap((s) => s.lines).find((l) => l.at === words[0].start);
+  if (top && lines.length > 1 && nameKey(top.text) === nameKey(tidy(data.title, 100)) && /^\s*\n/.test(spoken.slice(spoken.indexOf('\n', top.at) + 1) || ' ')) {
+    for (const scene of scenes) scene.lines = scene.lines.filter((l) => l !== top);
+  }
+
+  return { title: tidy(data.title, 100), characters: [...people.values()], scenes: splitAtHeadings(scenes.filter((s) => s.lines.length > 0), script), problems };
 }
 
 /** Splits at sentence ends, or between words if one sentence is too long. */
