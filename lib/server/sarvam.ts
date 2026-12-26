@@ -1,0 +1,192 @@
+// Every paid call to Sarvam goes through here: spending cap, cache, concurrency, timeouts and retries.
+import { buildRequest, estimateRupees } from '../sarvam.mjs';
+import type { Language, Voice } from '../types';
+import { cacheKey, readCache, writeCache } from './cache';
+import { AppError } from './errors';
+import { shared } from './shared';
+import { reserveSpend } from './usage';
+
+export const settings = { retries: 3, retryMs: 1000, maxWaitMs: 10_000, concurrency: 8, maxQueue: 200 };
+
+const baseUrl = () => process.env.SARVAM_BASE_URL || 'https://api.sarvam.ai';
+const STT_RUPEES_PER_SECOND = 0.49 / 60;
+const CHAT_MODELS = {
+  'sarvam-105b': { input: 10 / 1e6, output: 25 / 1e6, reasoning: null },
+  gemma4: { input: 35 / 1e6, output: 90 / 1e6, reasoning: 'none' }, // Through Sarvam's Token Factory.
+} as const;
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const BUSY = 'The voice service is busy right now. Please try again in a minute.';
+
+export const countChars = (text: string) => [...text].length;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---- Concurrency
+const slots = shared('slots', () => ({ active: 0, waiting: [] as (() => void)[] }));
+async function withSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (slots.active >= settings.concurrency) {
+    if (slots.waiting.length >= settings.maxQueue) throw new AppError(503, BUSY, 60);
+    await new Promise<void>((resolve) => slots.waiting.push(resolve)); // The finishing call hands over its slot.
+  } else slots.active++;
+  try {
+    return await work();
+  } finally {
+    const next = slots.waiting.shift();
+    if (next) next();
+    else slots.active--;
+  }
+}
+
+// ---- One HTTP call with retries
+/** Thrown when Sarvam may have done the work, so the money set aside is not given back. */
+class MaybeBilled extends AppError {}
+
+interface Call { path: string; body: () => BodyInit; json: boolean; timeoutMs: number }
+
+async function request(call: Call): Promise<unknown> {
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) throw new AppError(503, 'The voice service is not set up yet. The site owner needs to add a Sarvam key.');
+  for (let attempt = 0; ; attempt++) {
+    let status = 0;
+    let retryAfter = 0;
+    try {
+      const response = await fetch(`${baseUrl()}${call.path}`, {
+        method: 'POST',
+        headers: { 'api-subscription-key': key, ...(call.json ? { 'content-type': 'application/json' } : {}) },
+        body: call.body(),
+        signal: AbortSignal.timeout(call.timeoutMs),
+        redirect: 'error', // Never carry the key to another address.
+      });
+      if (response.ok) return await response.json();
+      status = response.status;
+      retryAfter = Number(response.headers.get('retry-after')) * 1000 || 0;
+      await response.body?.cancel();
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        console.error(`[sarvam] ${call.path} timed out`);
+        throw new MaybeBilled(504, 'The voice service took too long to answer. Please try again.');
+      }
+      if (error instanceof SyntaxError) throw new MaybeBilled(502, 'The voice service sent an answer we could not read. Please try again.');
+    }
+    if ((status === 0 || RETRYABLE.has(status)) && attempt < settings.retries && retryAfter <= settings.maxWaitMs) {
+      const backoff = settings.retryMs * 2 ** attempt * (0.75 + Math.random() / 2);
+      await sleep(Math.min(settings.maxWaitMs, Math.max(backoff, retryAfter)));
+      continue;
+    }
+    console.error(`[sarvam] ${call.path} failed with status ${status || 'no connection'}`); // Never the key, script or reply.
+    if (status === 402) throw new AppError(503, 'The site has run out of voice credits. The owner needs to top them up.');
+    if (status === 401 || status === 403) throw new AppError(503, 'The voice service refused our key. The site owner needs to check it.');
+    if (status === 0 || RETRYABLE.has(status)) throw new AppError(503, BUSY, 60);
+    throw new AppError(502, 'The voice service could not handle this text. Try rewording it.');
+  }
+}
+
+// ---- Cache, sharing of identical calls, and spending
+const inFlight = shared('in-flight', () => new Map<string, Promise<Buffer>>());
+
+async function paid(
+  key: string,
+  visitor: string,
+  estimate: number,
+  work: () => Promise<{ data: Buffer; rupees: number }>,
+  keep = true,
+): Promise<Buffer> {
+  const cached = keep ? await readCache(key) : null;
+  if (cached) return cached;
+  const running = inFlight.get(key);
+  if (running) return running;
+  const job = (async () => {
+    const settle = await reserveSpend(visitor, estimate);
+    try {
+      const { data, rupees } = await withSlot(work);
+      await settle(rupees);
+      if (keep) await writeCache(key, data);
+      return data;
+    } catch (error) {
+      if (!(error instanceof MaybeBilled)) await settle(0);
+      throw error;
+    }
+  })();
+  inFlight.set(key, job);
+  try {
+    return await job;
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
+const field = (value: unknown, name: string) =>
+  value && typeof value === 'object' ? (value as Record<string, unknown>)[name] : undefined;
+const unreadable = () => new MaybeBilled(502, 'The voice service sent an answer we could not read. Please try again.');
+
+// ---- The four services
+export async function synthesize(text: string, language: Language, voice: Voice, visitor: string, take = 0): Promise<Buffer> {
+  const payload = buildRequest({ text, language, speaker: voice.speaker, pace: voice.pace, pitch: voice.pitch });
+  // Only text with numbers needs Sarvam's number reading; other lines sound exactly as in the voice test.
+  const body = JSON.stringify(/\p{Nd}/u.test(text) ? { ...payload, enable_preprocessing: true } : payload);
+  const rupees = estimateRupees(countChars(text));
+  return paid(cacheKey('tts', body, ...(take ? [String(take)] : [])), visitor, rupees, async () => {
+    const reply = await request({ path: '/text-to-speech', body: () => body, json: true, timeoutMs: 60_000 });
+    const audios = field(reply, 'audios');
+    const audio = Buffer.from(Array.isArray(audios) && typeof audios[0] === 'string' ? audios[0] : '', 'base64');
+    if (audio.length <= 44 || audio.toString('latin1', 0, 4) !== 'RIFF') throw unreadable();
+    return { data: audio, rupees };
+  });
+}
+
+export async function transcribe(wav: Buffer, seconds: number, language: Language, visitor: string): Promise<string> {
+  const rupees = Math.ceil(seconds) * STT_RUPEES_PER_SECOND;
+  const data = await paid(cacheKey('stt', language, wav), visitor, rupees, async () => {
+    const reply = await request({
+      path: '/speech-to-text',
+      json: false,
+      timeoutMs: 60_000,
+      body: () => {
+        const form = new FormData();
+        form.set('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'line.wav');
+        form.set('model', 'saaras:v4');
+        form.set('language_code', language);
+        form.set('mode', 'transcribe');
+        return form;
+      },
+    });
+    const transcript = field(reply, 'transcript');
+    if (typeof transcript !== 'string') throw unreadable();
+    return { data: Buffer.from(transcript), rupees };
+  });
+  return data.toString();
+}
+
+/** Asks a chat model for JSON in a fixed shape. The text can stop early if it reaches maxTokens. */
+export async function askForJson(
+  messages: { role: 'system' | 'user'; content: string }[],
+  schema: object,
+  maxTokens: number,
+  temperature: number,
+  visitor: string,
+  model: keyof typeof CHAT_MODELS = 'sarvam-105b',
+): Promise<string> {
+  const rates = CHAT_MODELS[model];
+  const body = JSON.stringify({
+    model,
+    messages,
+    temperature,
+    reasoning_effort: rates.reasoning, // Off: this is copying, sorting and translating, and reasoning is billed as output.
+    max_tokens: maxTokens,
+    response_format: { type: 'json_schema', json_schema: { name: 'episode', strict: true, schema } },
+  });
+  // Indian scripts can take about one token per character, so this errs high. The real use replaces it.
+  const cost = (input: number, output: number) => input * rates.input + output * rates.output;
+  const estimate = cost(countChars(body), maxTokens);
+  const data = await paid(cacheKey('chat', body), visitor, estimate, async () => {
+    const reply = await request({ path: '/v2/chat/completions', body: () => body, json: true, timeoutMs: 120_000 });
+    const choices = field(reply, 'choices');
+    const choice = Array.isArray(choices) ? choices[0] : undefined;
+    const used = field(reply, 'usage');
+    const input = Number(field(used, 'prompt_tokens'));
+    const output = Number(field(used, 'completion_tokens'));
+    const rupees = input >= 0 && output >= 0 ? cost(input, output) : estimate;
+    const content = field(field(choice, 'message'), 'content');
+    return { data: Buffer.from(typeof content === 'string' ? content : ''), rupees };
+  }, false); // Not kept: a poor answer should not be repeated. The checked episode is kept instead.
+  return data.toString();
+}

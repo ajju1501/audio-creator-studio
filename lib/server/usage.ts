@@ -1,0 +1,87 @@
+// Rate limits and the daily spending cap, kept in this process's memory.
+//
+// LIMITATION: on serverless hosting each instance has its own memory and it is lost on restart, so the
+// real total can go over the cap. Before relying on it there, write a UsageStore backed by shared
+// storage (for example Redis) and create it in `current` below. Nothing else needs to change.
+import { AppError } from './errors';
+import { shared } from './shared';
+
+export interface UsageStore {
+  /** Counts one request. Resolves to 0 if allowed, otherwise the seconds to wait. */
+  hit(key: string, limit: number, windowMs: number): Promise<number>;
+  /** Adds the cost to every counter for that day, or to none if any would pass its cap. */
+  reserve(day: string, costs: { key: string; cap: number }[], rupees: number): Promise<string | null>;
+  /** Corrects a reservation: negative gives money back. */
+  adjust(day: string, keys: string[], rupees: number): Promise<void>;
+}
+
+export class MemoryUsage implements UsageStore {
+  private hits = new Map<string, number[]>();
+  private day = '';
+  private spent = new Map<string, number>();
+
+  async hit(key: string, limit: number, windowMs: number) {
+    const now = Date.now();
+    if (this.hits.size > 5000) {
+      for (const [k, times] of this.hits) if (times[times.length - 1] <= now - windowMs) this.hits.delete(k);
+    }
+    const recent = (this.hits.get(key) ?? []).filter((t) => t > now - windowMs);
+    if (recent.length >= limit) {
+      this.hits.set(key, recent);
+      return Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
+    }
+    recent.push(now);
+    this.hits.set(key, recent);
+    return 0;
+  }
+
+  async reserve(day: string, costs: { key: string; cap: number }[], rupees: number) {
+    if (day !== this.day) {
+      this.day = day;
+      this.spent.clear();
+    }
+    const over = costs.find(({ key, cap }) => (this.spent.get(key) ?? 0) + rupees > cap);
+    if (over) return over.key;
+    for (const { key } of costs) this.spent.set(key, (this.spent.get(key) ?? 0) + rupees);
+    return null;
+  }
+
+  async adjust(day: string, keys: string[], rupees: number) {
+    if (day !== this.day) return;
+    for (const key of keys) this.spent.set(key, Math.max(0, (this.spent.get(key) ?? 0) + rupees));
+  }
+}
+
+const current = shared<{ usage: UsageStore }>('usage', () => ({ usage: new MemoryUsage() }));
+export const setUsageStore = (store: UsageStore) => void (current.usage = store);
+
+export type Route = 'analyze' | 'speak' | 'translate' | 'check';
+const WINDOW_MS = 10 * 60_000;
+// An episode has up to 80 lines, so the per-line routes allow a few episodes' worth.
+const REQUESTS: Record<Route, number> = { analyze: 10, translate: 10, speak: 300, check: 300 };
+
+export async function limitRequests(visitor: string, route: Route) {
+  const wait = await current.usage.hit(`${route}:${visitor}`, REQUESTS[route], WINDOW_MS);
+  if (wait) throw new AppError(429, `You are going a little fast. Please try again in ${wait > 90 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}.`, wait);
+}
+
+function rupeesFrom(name: string, fallback: number) {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : fallback; // A typo must not remove the cap.
+}
+export const dailyCap = () => rupeesFrom('DAILY_SPEND_CAP_RUPEES', 50);
+export const visitorCap = () => rupeesFrom('VISITOR_DAILY_CAP_RUPEES', 25);
+
+const TOTAL = 'total';
+
+/** Sets money aside before a paid call. Call the result with what it really cost (0 if it failed unbilled). */
+export async function reserveSpend(visitor: string, rupees: number) {
+  const day = new Date().toISOString().slice(0, 10);
+  const mine = `visitor:${visitor}`;
+  const over = await current.usage.reserve(day, [{ key: TOTAL, cap: dailyCap() }, { key: mine, cap: visitorCap() }], rupees);
+  if (over === TOTAL) throw new AppError(429, "Today's free voice budget is used up. Please come back tomorrow.");
+  if (over) throw new AppError(429, 'You have used your share of today\'s free voice budget. Please come back tomorrow.');
+  return (actual: number) => current.usage.adjust(day, [TOTAL, mine], actual - rupees);
+}

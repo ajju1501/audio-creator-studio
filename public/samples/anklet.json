@@ -1,0 +1,898 @@
+{
+ "episodes": {
+  "te-IN": {
+   "title": "చింతచెట్టు గజ్జె",
+   "language": "te-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "వాసంతి",
+     "role": "girl",
+     "voice": {
+      "speaker": "sravani_te_companion",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "రాము",
+     "role": "boy",
+     "voice": {
+      "speaker": "charan_te_companion",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "అమ్మమ్మ",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "roopa_hi_narration",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "రాత్రి వినిపించిన చప్పుడు",
+     "mood": "spooky",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "vasanthi",
+       "text": "అమ్మమ్మా! నా కాలి గజ్జె ఒకటి కనిపించడం లేదు. పొద్దున్నుంచీ వెతుకుతున్నాను!"
+      },
+      {
+       "id": "line-2",
+       "characterId": "ramu",
+       "text": "ష్ష్! విను... చింతచెట్టు మీద ఘల్లు ఘల్లుమంటోంది. దెయ్యం నీ గజ్జె కట్టుకుంది!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-3",
+       "characterId": "vasanthi",
+       "text": "అయితే రెండో గజ్జె ఎందుకు వదిలేసింది? దానికి ఒక్క కాలే ఉందా?"
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "అవును, అది ఒంటికాలి దెయ్యం! నాకేం భయం లేదు. నా మోకాళ్ళే వణుకుతున్నాయి.",
+       "effect": "heartbeat"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "అమ్మమ్మ చెప్పిన కథ",
+     "mood": "calm",
+     "lines": [
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "దెయ్యమూ లేదు, భూతమూ లేదు. ఇలా రండి, ఆ చెట్టు కథ చెబుతాను."
+      },
+      {
+       "id": "line-6",
+       "characterId": "ammamma",
+       "text": "ఒంటరిగా అనిపిస్తే చింతచెట్టు పిల్లల గజ్జె ఒకటి అప్పు తీసుకుంటుందట. గాలి వీస్తే కట్టుకుని ఆడుతుందట."
+      },
+      {
+       "id": "line-7",
+       "characterId": "vasanthi",
+       "text": "అయ్యో పాపం! మరి తిరిగి ఎలా ఇస్తుంది అమ్మమ్మా?"
+      },
+      {
+       "id": "line-8",
+       "characterId": "ammamma",
+       "text": "దాని కింద నిలబడి మనసారా నవ్వాలి. మన నవ్వు వింటే చెట్టు కూడా నవ్వుతుంది."
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "చెట్టు కింద నవ్వులు",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-9",
+       "characterId": "ramu",
+       "text": "హహహ! హిహిహి! చెట్టుగారూ, ఈ నవ్వు చాలా? ఇంకా కావాలా?",
+       "effect": "whoosh"
+      },
+      {
+       "id": "line-10",
+       "characterId": "vasanthi",
+       "text": "గజ్జె నా ఒళ్ళో పడింది! అమ్మమ్మా, చెట్టు నిజంగానే నవ్వింది!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ramu",
+       "text": "నా నెత్తి మీద చింతకాయ కూడా పడింది! ఇది కూడా అప్పేనా?",
+       "effect": "pop"
+      },
+      {
+       "id": "line-12",
+       "characterId": "ammamma",
+       "text": "అది వడ్డీ రా నాన్నా! పదండి, దాంతో రేపు పులిహోర చేస్తాను."
+      }
+     ]
+    }
+   ]
+  },
+  "hi-IN": {
+   "title": "इमली के पेड़ की पायल",
+   "language": "hi-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "वासंती",
+     "role": "girl",
+     "voice": {
+      "speaker": "chhavi_hi_kids",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "रामू",
+     "role": "boy",
+     "voice": {
+      "speaker": "kunal_hi_kids",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "दादी",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "roopa_hi_narration",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "रात को सुनाई दी आवाज़",
+     "mood": "spooky",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "vasanthi",
+       "text": "दादी अम्मा! मेरी एक पायल नहीं मिल रही है। मैं सुबह से ढूँढ रही हूँ!"
+      },
+      {
+       "id": "line-2",
+       "characterId": "ramu",
+       "text": "श्श! सुनो... इमली के पेड़ पर छन-छन की आवाज़ आ रही है। भूत ने तुम्हारी पायल पहन ली है!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-3",
+       "characterId": "vasanthi",
+       "text": "तो फिर दूसरी पायल क्यों छोड़ दी? क्या उसका एक ही पैर है?"
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "हाँ, वह एक पैर वाला भूत है! मुझे डर नहीं लग रहा। बस मेरे घुटने काँप रहे हैं।",
+       "effect": "heartbeat"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "दादी की कहानी",
+     "mood": "calm",
+     "lines": [
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "न कोई भूत है, न कोई प्रेत। इधर आओ, मैं तुम्हें उस पेड़ की कहानी सुनाती हूँ।"
+      },
+      {
+       "id": "line-6",
+       "characterId": "ammamma",
+       "text": "कहते हैं कि जब इमली के पेड़ को अकेलापन लगता है, तो वह बच्चों की एक पायल उधार ले लेता है। फिर हवा चलने पर उसे पहनकर खेलता है।"
+      },
+      {
+       "id": "line-7",
+       "characterId": "vasanthi",
+       "text": "ओह बेचारा! पर वह वापस कैसे करेगा दादी अम्मा?"
+      },
+      {
+       "id": "line-8",
+       "characterId": "ammamma",
+       "text": "उसके नीचे खड़े होकर दिल खोलकर हँसना होगा। हमारी हँसी सुनकर पेड़ भी हँसने लगता है।"
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "पेड़ के नीचे हंसी-मज़ाक",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-9",
+       "characterId": "ramu",
+       "text": "हाहाहा! हीहीही! पेड़ जी, क्या इतनी हँसी काफी है? या और चाहिए?",
+       "effect": "whoosh"
+      },
+      {
+       "id": "line-10",
+       "characterId": "vasanthi",
+       "text": "पायल मेरी गोद में गिरी! दादी अम्मा, पेड़ सच में हँसा!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ramu",
+       "text": "मेरे सिर पर इमली भी गिरी! क्या यह भी उधार है?",
+       "effect": "pop"
+      },
+      {
+       "id": "line-12",
+       "characterId": "ammamma",
+       "text": "वह ब्याज है बेटा! चलो, इससे मैं कल पुलीहोरा बनाऊँगी।"
+      }
+     ]
+    }
+   ]
+  },
+  "en-IN": {
+   "title": "The Tamarind Tree's Anklet",
+   "language": "en-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "Vasanti",
+     "role": "girl",
+     "voice": {
+      "speaker": "nupur_en_kids",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "Ramu",
+     "role": "boy",
+     "voice": {
+      "speaker": "ojas_en_social",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "Grandmother",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "chandrika_en_stories",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "The Sound Heard at Night",
+     "mood": "spooky",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "vasanthi",
+       "text": "Grandma! I can't find one of my anklets. I've been searching since morning!"
+      },
+      {
+       "id": "line-2",
+       "characterId": "ramu",
+       "text": "Shh! Listen... there's a jingle-jangle up in the tamarind tree. A ghost has put on your anklet!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-3",
+       "characterId": "vasanthi",
+       "text": "Then why did it leave the second one? Does it only have one leg?"
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "Yes, it's a one-legged ghost! I'm not scared at all. It's just my knees that are shaking.",
+       "effect": "heartbeat"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "The Story Grandma Told",
+     "mood": "calm",
+     "lines": [
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "There are no ghosts or spirits. Come here, I'll tell you the story of that tree."
+      },
+      {
+       "id": "line-6",
+       "characterId": "ammamma",
+       "text": "They say when the tamarind tree feels lonely, it borrows an anklet from a child. When the wind blows, it wears it and plays."
+      },
+      {
+       "id": "line-7",
+       "characterId": "vasanthi",
+       "text": "Oh, poor thing! Then how does it give it back, Grandma?"
+      },
+      {
+       "id": "line-8",
+       "characterId": "ammamma",
+       "text": "You have to stand under it and laugh with all your heart. When the tree hears our laughter, it laughs too."
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "Laughter Under the Tree",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-9",
+       "characterId": "ramu",
+       "text": "Hahaha! Heeheehee! Mr. Tree, is this enough laughter? Or do you want more?",
+       "effect": "whoosh"
+      },
+      {
+       "id": "line-10",
+       "characterId": "vasanthi",
+       "text": "The anklet fell right into my lap! Grandma, the tree really did laugh!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ramu",
+       "text": "A tamarind pod fell on my head too! Is this a loan as well?",
+       "effect": "pop"
+      },
+      {
+       "id": "line-12",
+       "characterId": "ammamma",
+       "text": "That's the interest, dear! Come on, I'll make tamarind rice with it tomorrow."
+      }
+     ]
+    }
+   ]
+  },
+  "ta-IN": {
+   "title": "புளியமரக் கொலுசு",
+   "language": "ta-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "வாசந்தி",
+     "role": "girl",
+     "voice": {
+      "speaker": "nila_ta_customer",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "ராமு",
+     "role": "boy",
+     "voice": {
+      "speaker": "arun_ta_customer",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "பாட்டி",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "roopa_hi_narration",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "இரவில் கேட்ட சத்தம்",
+     "mood": "spooky",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "vasanthi",
+       "text": "பாட்டி! என் கால் கொலுசு ஒன்னு காணோம். காலையில இருந்து தேடிட்டு இருக்கேன்!"
+      },
+      {
+       "id": "line-2",
+       "characterId": "ramu",
+       "text": "ஷ்ஷ்! கேளு... புளிய மரத்து மேல ஜல் ஜல்னு சத்தம் கேக்குது. பேய் உன் கொலுச கட்டிக்கிச்சு!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-3",
+       "characterId": "vasanthi",
+       "text": "அப்போ ரெண்டாவது கொலுச ஏன் விட்டுட்டு போச்சு? அதுக்கு ஒரே கால் தானா?"
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "ஆமா, அது ஒத்த கால் பேய்! எனக்கு பயமே இல்ல. என் முட்டி மட்டும் நடுங்குது.",
+       "effect": "heartbeat"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "பாட்டி சொன்ன கதை",
+     "mood": "calm",
+     "lines": [
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "பேயும் இல்ல, பூதமும் இல்ல. இங்க வாங்க, அந்த மரத்தோட கதையை சொல்றேன்."
+      },
+      {
+       "id": "line-6",
+       "characterId": "ammamma",
+       "text": "தனியா இருக்குற மாதிரி தோணுனா, புளிய மரம் குழந்தைகளோட கொலுச ஒன்னு கடன் வாங்கிக்குமாம். காத்து அடிச்சா அதை கட்டிக்கிட்டு விளையாடுமாம்."
+      },
+      {
+       "id": "line-7",
+       "characterId": "vasanthi",
+       "text": "ஐயோ பாவம்! அப்புறம் அதை எப்படி திருப்பித் தரும் பாட்டி?"
+      },
+      {
+       "id": "line-8",
+       "characterId": "ammamma",
+       "text": "அதன் கீழ நின்னு மனசார சிரிக்கணும். நம்ம சிரிப்பக் கேட்டா மரமும் சிரிக்கும்."
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "மரத்தடியில் சிரிப்புகள்",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-9",
+       "characterId": "ramu",
+       "text": "ஹஹஹ! ஹிஹிஹி! மரத்தாரே, இந்த சிரிப்பு போதுமா? இன்னும் வேணுமா?",
+       "effect": "whoosh"
+      },
+      {
+       "id": "line-10",
+       "characterId": "vasanthi",
+       "text": "கொலுசு என் மடியில விழுந்துடுச்சு! பாட்டி, மரம் நிஜமாவே சிரிச்சிருச்சு!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ramu",
+       "text": "என் தலை மேல புளியம்பழமும் விழுந்துடுச்சு! இதுவும் கடனா?",
+       "effect": "pop"
+      },
+      {
+       "id": "line-12",
+       "characterId": "ammamma",
+       "text": "அது வட்டிடா கண்ணா! வாங்க, இத வச்சு நாளைக்கு புளியோதரை செய்றேன்."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "clips": {
+  "te-IN": {
+   "line-1": {
+    "file": "anklet/0933c400dcbc.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అమ్మమ్మ, నా కాలి గజ్జె ఒకటి కనిపించడం లేదు, పొద్దున్న నుంచి వెతుకుతున్నాను.",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "anklet/9161b199e142.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ష్ విను, చింత చెట్టు మీద ఘల్లు ఘల్లు మంటోంది. దెయ్యం నీ గజ్జె కట్టుకుంది.",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "anklet/bdff326c6979.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అయితే రెండో గజ్జె ఎందుకు వదిలేసింది? దానికి ఒక్క కాలే ఉందా?",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "anklet/a5fd0e07b351.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అవును, అది ఒంటికాలి దయ్యం. నాకేం భయం లేదు. నా మోకాళ్ళే వణుకుతున్నాయి.",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "anklet/67cd0e98d888.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "దెయ్యము లేదు, భూతము లేదు. ఇలా రండి, ఆ చెట్టు కథ చెబుతాను.",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "anklet/f3e8da827d07.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ఒంటరిగా అనిపిస్తే చింతచెట్టు పిల్లల గజ్జె ఒకటి అప్పు తీసుకుంటుందట. గాలి వీస్తే కట్టుకొని ఆడుతుందట.",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "anklet/7d4ae8af4d48.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అయ్యో పాపం, మరి తిరిగి ఎలా ఇస్తుంది అమ్మమ్మ?",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "anklet/94e885aacaa3.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "దాని కింద నిలబడి మనసారా నవ్వాలి. మన నవ్వు వింటే చెట్టు కూడా నవ్వుతుంది.",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "anklet/dacb3ef42fb6.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "హాహా హిహిహి చెట్టుగారు, ఈ నవ్వు చాలా, ఇంకా కావాలా?",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "anklet/eb6b3f0c927b.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "గజ్జే నా ఒళ్ళు పడింది. అమ్మమ్మ, చెట్టు నిజంగానే నవ్వింది.",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "anklet/f7554dcc9beb.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "నా నెత్తి మీద చింతకాయ కూడా పడింది. ఇది కూడా అప్పేనా?",
+     "missing": []
+    }
+   },
+   "line-12": {
+    "file": "anklet/8ac9cc4efde1.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అది వడ్డీ రా నాన్న, పదండి దాంతో రేపు పులిహోర చేస్తాను.",
+     "missing": []
+    }
+   }
+  },
+  "ta-IN": {
+   "line-1": {
+    "file": "anklet/f3a92e83ecf1.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "பாட்டி, என் கால் கொலுசு ஒன்று காணோம். காலையிலிருந்து தேடிட்டு இருக்கேன்.",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "anklet/ecd217d20442.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "கேளு, புளிய மரத்து மேல ஜல் ஜல்னு சத்தம் கேக்குது. பேய் உன் கொலுச கட்டிக்கிச்சு.",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "anklet/e65d94f194f6.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அப்போ 2ஆவது கொலுசை ஏன் மீட்டுட்டு போச்சு? அதுக்கு ஒரே கால் தானா?",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "anklet/d8ba34d991d2.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ஆமாம், அது ஒத்த கால் பேய். எனக்கு பயமே இல்லை. என் முட்டி மட்டும் நடுங்குது.",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "anklet/d6955bb2aade.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "பேயும் இல்லை, பூதமும் இல்லை. இங்கே வாங்க, அந்த மரத்தோட கதையைச் சொல்கிறேன்.",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "anklet/a892ef9bf150.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "தனியாக இருக்கிற மாதிரி தோணுனா, புளியமரம் குழந்தைகளோட கொலுச ஒன்னு கடன் வாங்கிக்குமாம். காத்து அடிச்சா அதை கட்டிக்கிட்டு விளையாடுமாம்.",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "anklet/840f26e7ee3f.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ஐயோ பாவம், அப்புறம் அதை எப்படி திருப்பித் தரும் பாட்டி?",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "anklet/ada12ed521ca.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அதன் கீழே நின்று மனசார சிரிக்கணும். நம்ம சிரிப்ப கேட்டா மரமும் சிரிக்கும்.",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "anklet/7109f552be92.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ஹஹஹஹ, மறுத்தாரே! இந்த சிரிப்பு போதுமா? இன்னும் வேணுமா?",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "anklet/e22b451c990d.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "கொலுசு என் மடியில விழுந்துடுச்சு. பாட்டி, மரம் நிஜமாவே சிரிச்சிருச்சு.",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "anklet/e887fad10bce.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "என் தலை மேலே புளியம்பழமும் விழுந்துடுச்சு. இதுவும் கடனா?",
+     "missing": []
+    }
+   },
+   "line-12": {
+    "file": "anklet/5d372f90cb81.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அது வட்டிடா கண்ணா, வாங்க. இதை வச்சு நாளைக்கு புளியோதரை செய்யறேன்.",
+     "missing": []
+    }
+   }
+  },
+  "hi-IN": {
+   "line-1": {
+    "file": "anklet/328b26d9886c.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "दादी अम्मा, मेरी एक पायल नहीं मिल रही है। मैं सुबह से ढूंढ रही हूँ।",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "anklet/49181be59891.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "शू! सुनो, इमली के पेड़ पर छन-छन की आवाज़ आ रही है। भूत ने तुम्हारी पायल पहन ली है।",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "anklet/fb8e056ac801.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "तो फिर दूसरी पायल क्यों छोड़ दी? क्या उसका एक ही पैर है?",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "anklet/1bc5c6fa50c3.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "हाँ, वह एक पैर वाला भूत है। मुझे डर नहीं लग रहा, बस मेरे घुटने कांप रहे हैं।",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "anklet/051b2520f1d6.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "न कोई भूत है, न कोई प्रेत। इधर आओ, मैं तुम्हें उस पेड़ की कहानी सुनाती हूँ।",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "anklet/54b4874de5cf.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "कहते हैं कि जब इमली के पेड़ को अकेलापन लगता है, तो वह बच्चों की एक पायल उधार ले लेता है, फिर हवा चलने पर उसे पहनकर खेलता है।",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "anklet/948113f59090.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ओ बेचारा। पर वह वापस कैसे करेगा दादी अम्मा?",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "anklet/7e10cf3e2269.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "उसके नीचे खड़े होकर दिल खोलकर हँसना होगा। हमारी हँसी सुनकर पेड़ भी हँसने लगता है।",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "anklet/6155196176f8.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "हा हा हा हा। हे हे हे हे। पेड़ जी, क्या इतनी हँसी काफी है? या और चाहिए?",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "anklet/7da66e7e1679.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "पायल मेरी गोद में गिरी। दादी अम्मा, पेड़ सच में हँसा?",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "anklet/0650f747512d.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "मेरे सिर पर इमली भी गिरी, क्या यह भी उधार है?",
+     "missing": []
+    }
+   },
+   "line-12": {
+    "file": "anklet/5eea4c7b4e55.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "वह ब्याज है बेटा, चलो इससे मैं कल पुलीहोरा बनाऊँगी।",
+     "missing": []
+    }
+   }
+  },
+  "en-IN": {
+   "line-1": {
+    "file": "anklet/caf2920cea7c.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Grandma, I cannot find one of my anklets. I have been searching since morning.",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "anklet/9fc2f6a9c2b8.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Shh, listen. There's a jingle jangle up in the tamarind tree. A ghost has put on your anklet.",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "anklet/a5d11504bdad.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Then why did it leave the second one? Does it only have one leg?",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "anklet/18676e419337.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Yes, it's a one-legged ghost. I am not scared at all. It's just my knees that are shaking.",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "anklet/f3bc0af9feec.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "There are no ghosts or spirits. Come here, I will tell you the story of that tree.",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "anklet/4933d3c276b5.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "They say when the tamarind tree feels lonely, it borrows an anklet from a child. When the wind blows, it wears it and plays.",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "anklet/dcaa02b243ca.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Oh, poor thing. Then how does it give it back, Grandma?",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "anklet/8d922f2e6eae.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "You have to stand under it and laugh with all your heart. When the tree hears our laughter, it laughs too.",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "anklet/2347efa44412.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Ha ha ha, hey hey hey, Mr. Tree, is this enough laughter, or do you want more?",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "anklet/c131f38ba4dc.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "The anklet fell right into my lap. Grandma, the tree really did laugh.",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "anklet/e8f32b639c37.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "A tamarind pod fell on my head too. Is this a loan as well?",
+     "missing": []
+    }
+   },
+   "line-12": {
+    "file": "anklet/b3d858b47601.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "That's the interest, dear. Come on, I will make tamarind rice with it tomorrow.",
+     "missing": []
+    }
+   }
+  }
+ }
+}

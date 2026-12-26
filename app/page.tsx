@@ -1,3 +1,5 @@
+import { StudioApp } from '../components/studio-app';
+
 export default function Home() {
-  return <main><h1>Audio Creator Studio</h1></main>;
+  return <StudioApp />;
 }

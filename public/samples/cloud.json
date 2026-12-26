@@ -1,0 +1,842 @@
+{
+ "episodes": {
+  "te-IN": {
+   "title": "మేఘానికి జలుబు చేసింది",
+   "language": "te-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "వాసంతి",
+     "role": "girl",
+     "voice": {
+      "speaker": "sravani_te_companion",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "రాము",
+     "role": "boy",
+     "voice": {
+      "speaker": "charan_te_companion",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "అమ్మమ్మ",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "roopa_hi_narration",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "ఉరుముల సాయంత్రం",
+     "mood": "tense",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "ramu",
+       "text": "అమ్మో! ఆకాశం విరిగిపోయింది! నా గాలిపటం ఇంకా బయటే ఉంది!",
+       "effect": "thunder"
+      },
+      {
+       "id": "line-2",
+       "characterId": "vasanthi",
+       "text": "ఆకాశం ఎక్కడైనా విరుగుతుందా రాము? కానీ అంత గట్టిగా ఎవరు అరిచారు అమ్మమ్మా?"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "మేఘం కథ",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-3",
+       "characterId": "ammamma",
+       "text": "అది అరుపు కాదమ్మా, తుమ్ము! మన ఊరి మేఘానికి జలుబు చేసింది."
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "మేఘానికి జలుబా? మరి దాని ముక్కు ఎక్కడుంది?"
+      },
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "అదే దాని బాధ! ముక్కు ఎక్కడుందో తెలియక, ఊరంతా తిరుగుతూ తుమ్ముతోంది."
+      },
+      {
+       "id": "line-6",
+       "characterId": "vasanthi",
+       "text": "అయితే వాన అంటే దాని ముక్కు కారడమా? ఛీ! నేను ఇందాకే తడిశాను!"
+      },
+      {
+       "id": "line-7",
+       "characterId": "ammamma",
+       "text": "దానికి మందు వేడి వేడి మిరియాల చారు. ఆ ఆవిరి పైకి వెళితే మేఘానికి హాయిగా ఉంటుంది."
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "మిరియాల చారు",
+     "mood": "happy",
+     "lines": [
+      {
+       "id": "line-8",
+       "characterId": "ramu",
+       "text": "ఆవిరి పైకి వెళ్తోంది! మేఘంగారూ, వేడిగా ఉంది, ఊదుకుని తాగండి!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-9",
+       "characterId": "vasanthi",
+       "text": "చూడండి, వాన ఆగిపోయింది! అదిగో, ఎండ కూడా వచ్చింది!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-10",
+       "characterId": "ramu",
+       "text": "నా గాలిపటం దొరికింది! కానీ అది కూడా తుమ్ముతోంది... హాచ్!",
+       "effect": "pop"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ammamma",
+       "text": "తుమ్మింది గాలిపటం కాదు రా, నువ్వే! రా, మిగిలిన చారు నీకే."
+      }
+     ]
+    }
+   ]
+  },
+  "hi-IN": {
+   "title": "बादल को ज़ुकाम हो गया",
+   "language": "hi-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "वासंती",
+     "role": "girl",
+     "voice": {
+      "speaker": "chhavi_hi_kids",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "रामू",
+     "role": "boy",
+     "voice": {
+      "speaker": "kunal_hi_kids",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "दादी माँ",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "roopa_hi_narration",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "गरजती शाम",
+     "mood": "tense",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "ramu",
+       "text": "अरे बाप रे! आसमान टूट गया! मेरी पतंग अभी भी बाहर है!",
+       "effect": "thunder"
+      },
+      {
+       "id": "line-2",
+       "characterId": "vasanthi",
+       "text": "क्या आसमान कभी टूटता है रामू? लेकिन दादी, इतनी ज़ोर से कौन चिल्लाया?"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "बादल की कहानी",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-3",
+       "characterId": "ammamma",
+       "text": "वह चिल्लाना नहीं था बेटा, छींक थी! हमारे गाँव के बादल को ज़ुकाम हो गया है।"
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "बादल को ज़ुकाम? पर उसकी नाक कहाँ है?"
+      },
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "यही तो उसकी परेशानी है! नाक कहाँ है पता नहीं चल रहा, इसलिए पूरे गाँव में घूम-घूम कर छींक रहा है।"
+      },
+      {
+       "id": "line-6",
+       "characterId": "vasanthi",
+       "text": "तो क्या बारिश का मतलब उसकी नाक बहना है? छी! मैं तो अभी-अभी भीगी हूँ!"
+      },
+      {
+       "id": "line-7",
+       "characterId": "ammamma",
+       "text": "उसकी दवा है गरमा-गरम काली मिर्च का सूप। उसकी भाप ऊपर जाएगी तो बादल को आराम मिलेगा।"
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "काली मिर्च का सूप",
+     "mood": "happy",
+     "lines": [
+      {
+       "id": "line-8",
+       "characterId": "ramu",
+       "text": "भाप ऊपर जा रही है! बादल जी, यह गरम है, फूँक मारकर पीजिये!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-9",
+       "characterId": "vasanthi",
+       "text": "देखिए, बारिश रुक गई! वो देखिए, धूप भी निकल आई!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-10",
+       "characterId": "ramu",
+       "text": "मेरी पतंग मिल गई! लेकिन यह भी छींक रही है... हाछूँ!",
+       "effect": "pop"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ammamma",
+       "text": "छींक पतंग को नहीं बेटा, तुम्हें आई थी! आओ, बचा हुआ सूप तुम्हारे लिए है।"
+      }
+     ]
+    }
+   ]
+  },
+  "ta-IN": {
+   "title": "மேகத்துக்கு ஜலதோஷம் பிடிச்சிருச்சு",
+   "language": "ta-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "வாசந்தி",
+     "role": "girl",
+     "voice": {
+      "speaker": "nila_ta_customer",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "ராமு",
+     "role": "boy",
+     "voice": {
+      "speaker": "arun_ta_customer",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "பாட்டி",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "roopa_hi_narration",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "இடி இடிக்கும் மாலை நேரம்",
+     "mood": "tense",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "ramu",
+       "text": "அம்மோ! வானம் உடைஞ்சு போச்சு! என் பட்டம் இன்னும் வெளியவே இருக்கு!",
+       "effect": "thunder"
+      },
+      {
+       "id": "line-2",
+       "characterId": "vasanthi",
+       "text": "வானம் எங்கயாவது உடையுமா ராமு? ஆனா அவ்வளவு சத்தமா யாரு கத்துனாங்க பாட்டி?"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "மேகத்தின் கதை",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-3",
+       "characterId": "ammamma",
+       "text": "அது கத்துறது இல்லம்மா, தும்மல்! நம்ம ஊரு மேகத்துக்கு ஜலதோஷம் பிடிச்சிருக்கு."
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "மேகத்துக்கு ஜலதோஷமா? அப்போ அதோட மூக்கு எங்க இருக்கு?"
+      },
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "அதுதான் அதோட கஷ்டம்! மூக்கு எங்க இருக்குன்னு தெரியாம, ஊர் முழுக்க சுத்திட்டு தும்முது."
+      },
+      {
+       "id": "line-6",
+       "characterId": "vasanthi",
+       "text": "அப்போ மழை பெய்யுறதுன்னா அதோட மூக்கு ஒழுகுதா? ச்சீ! நான் இப்பதான் நனைஞ்சேன்!"
+      },
+      {
+       "id": "line-7",
+       "characterId": "ammamma",
+       "text": "அதுக்கு மருந்து சூடா மிளகு ரசம். அந்த ஆவி மேல போனா மேகத்துக்கு இதமா இருக்கும்."
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "மிளகு ரசம்",
+     "mood": "happy",
+     "lines": [
+      {
+       "id": "line-8",
+       "characterId": "ramu",
+       "text": "ஆவி மேல போகுது! மேகத்தாரே, சூடா இருக்கு, ஊதி ஊதி குடிங்க!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-9",
+       "characterId": "vasanthi",
+       "text": "பாருங்க, மழை நின்னு போச்சு! அதோ, வெயிலும் வந்துடுச்சு!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-10",
+       "characterId": "ramu",
+       "text": "என் பட்டம் கிடைச்சிருச்சு! ஆனா அதுவும் தும்முது... ஹாச்சூ!",
+       "effect": "pop"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ammamma",
+       "text": "தும்முனது பட்டம் இல்லடா, நீதான்! வா, மீதி இருக்குற ரசம் உனக்குத்தான்."
+      }
+     ]
+    }
+   ]
+  },
+  "en-IN": {
+   "title": "The Cloud Has a Cold",
+   "language": "en-IN",
+   "characters": [
+    {
+     "id": "vasanthi",
+     "name": "Vasanti",
+     "role": "girl",
+     "voice": {
+      "speaker": "nupur_en_kids",
+      "pace": 1.05,
+      "pitch": 0.2
+     }
+    },
+    {
+     "id": "ramu",
+     "name": "Ramu",
+     "role": "boy",
+     "voice": {
+      "speaker": "ojas_en_social",
+      "pace": 1.1,
+      "pitch": 0.35
+     }
+    },
+    {
+     "id": "ammamma",
+     "name": "Grandmother",
+     "role": "grandmother",
+     "voice": {
+      "speaker": "chandrika_en_stories",
+      "pace": 0.8,
+      "pitch": -0.3,
+      "aged": true
+     }
+    }
+   ],
+   "scenes": [
+    {
+     "id": "scene-1",
+     "title": "Thunderous Evening",
+     "mood": "tense",
+     "lines": [
+      {
+       "id": "line-1",
+       "characterId": "ramu",
+       "text": "Oh no! The sky has cracked! My kite is still outside!",
+       "effect": "thunder"
+      },
+      {
+       "id": "line-2",
+       "characterId": "vasanthi",
+       "text": "Does the sky ever crack, Ramu? But Grandma, who screamed so loudly?"
+      }
+     ]
+    },
+    {
+     "id": "scene-2",
+     "title": "The Story of the Cloud",
+     "mood": "playful",
+     "lines": [
+      {
+       "id": "line-3",
+       "characterId": "ammamma",
+       "text": "That wasn't a scream, dear, it was a sneeze! The cloud over our village has a cold."
+      },
+      {
+       "id": "line-4",
+       "characterId": "ramu",
+       "text": "The cloud has a cold? Then where is its nose?"
+      },
+      {
+       "id": "line-5",
+       "characterId": "ammamma",
+       "text": "That's its problem! Not knowing where its nose is, it's wandering all over town sneezing."
+      },
+      {
+       "id": "line-6",
+       "characterId": "vasanthi",
+       "text": "So does that mean rain is just its runny nose? Yuck! I got wet just a while ago!"
+      },
+      {
+       "id": "line-7",
+       "characterId": "ammamma",
+       "text": "The medicine for that is hot pepper soup. Once that steam goes up, the cloud will feel better."
+      }
+     ]
+    },
+    {
+     "id": "scene-3",
+     "title": "Pepper Soup",
+     "mood": "happy",
+     "lines": [
+      {
+       "id": "line-8",
+       "characterId": "ramu",
+       "text": "The steam is going up! Mr. Cloud, it's hot, blow on it and drink up!",
+       "effect": "wind"
+      },
+      {
+       "id": "line-9",
+       "characterId": "vasanthi",
+       "text": "Look, the rain has stopped! Look, the sun is out too!",
+       "effect": "bell"
+      },
+      {
+       "id": "line-10",
+       "characterId": "ramu",
+       "text": "I found my kite! But it's sneezing too... Achoo!",
+       "effect": "pop"
+      },
+      {
+       "id": "line-11",
+       "characterId": "ammamma",
+       "text": "It wasn't the kite that sneezed, Ramu, it was you! Come, the rest of the soup is for you."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "clips": {
+  "te-IN": {
+   "line-1": {
+    "file": "cloud/0775ebf9d0c9.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అమ్మో, ఆకాశం విరిగిపోయింది. నా గాలిపటం ఇంకా బయటే ఉంది.",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "cloud/7a275a7cedd9.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ఆకాశం ఎక్కడైనా విరుగుతుందా రాము? కానీ అంత గట్టిగా ఎవరు అరిచారు అమ్మమ్మ.",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "cloud/2926774944c8.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అది అరుపు కాదమ్మా, తుమ్ము. మన ఊరి మేఘానికి జలుబు చేసింది.",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "cloud/dc9265e5c25b.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "మేఘానికి జలుబా? మరి దాని ముక్కు ఎక్కడుంది?",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "cloud/edee71f378d0.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అదే దాని బాధ. ముక్కు ఎక్కడుందో తెలియక ఊరంతా తిరుగుతూ తుమ్ముతోంది.",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "cloud/e4462f68f76f.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "అయితే వాన అంటే దాని ముక్కు కారడమా? ఛీ, నేను ఇందాకే తడిశాను.",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "cloud/8af765446d9a.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "దానికి మందు వేడి వేడి మిరియాల చారు. ఆ ఆవిరి పైకి వెళితే మేఘానికి హాయిగా ఉంటుంది.",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "cloud/bbf8b0081944.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ఆవిరి పైకి వెళ్తోంది. మేఘంగారు, వేడిగా ఉంది. ఊదుకుని తాగండి.",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "cloud/0be1b323508d.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "చూడండి, వాన ఆగిపోయింది. అదిగో, ఎండ కూడా వచ్చింది.",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "cloud/55407cf2d899.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "నా గాలిపటం దొరికింది, కానీ అది కూడా తుమ్ముతోంది. హాచ్.",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "cloud/7817c991357c.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "తుమ్మింది గాలిపటం కాదు రా, నువ్వే రా, మిగిలిన చారు నీకే.",
+     "missing": []
+    }
+   }
+  },
+  "hi-IN": {
+   "line-1": {
+    "file": "cloud/1d4f75a8b950.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "अरे बाप रे! आसमान टूट गया। मेरी पतंग अभी भी बाहर है।",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "cloud/3951155d319f.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "क्या आसमान कभी टूटता है रामू? लेकिन दादी, इतनी ज़ोर से कौन चिल्लाया?",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "cloud/95bf972f2fea.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "वह चिल्लाना नहीं था बेटा, छींक थी। हमारे गाँव के बादल को जुकाम हो गया है।",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "cloud/e5691cb65b87.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "बादल को जुकाम, पर उसकी नाक कहाँ है?",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "cloud/42c568682dcd.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "यही तो उसकी परेशानी है। नाक कहाँ है पता नहीं चल रहा, इसलिए पूरे गाँव में घूम-घूम कर छींक रहा है।",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "cloud/be908e606c9f.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "तो क्या बारिश का मतलब उसकी नाक बहना है? छी! मैं तो अभी-अभी भीगी हूँ।",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "cloud/915bbac50a9d.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "उसकी दवा है गरमागरम काली मिर्च का सूप। उसकी भाप ऊपर जाएगी तो बादल को आराम मिलेगा।",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "cloud/4269963cc81f.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "भाप ऊपर जा रही है। बादल जी, यह गरम है। फूंक मारकर पीजिए।",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "cloud/6f1ee947802c.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "देखिए, बारिश रुक गई। वो देखिए, धूप भी निकल आई।",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "cloud/e7a2ecabfe1a.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "मेरी पतंग मिल गई, लेकिन यह भी छींक रही है। हाछू।",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "cloud/72787daa9654.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "छींक पतंग को नहीं बेटा, तुम्हें आई थी। आओ, बचा हुआ सूप तुम्हारे लिए है।",
+     "missing": []
+    }
+   }
+  },
+  "en-IN": {
+   "line-1": {
+    "file": "cloud/df507dcafbb1.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Oh no, the sky has cracked. My kite is still outside.",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "cloud/141dd666dcc6.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Does the sky ever crack, Ramu? But Grandma, who screams so loudly.",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "cloud/1660f6521cdb.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "That was not a scream, dear. It was a sneeze. The cloud over our village has a cold.",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "cloud/6f8b608dea7a.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "The cloud has a cold, then where is its nose?",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "cloud/ec14c37af741.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "That's its problem, not knowing where its nose is. It's wandering all over town, sneezing.",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "cloud/cfc8e82da7c8.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "So does that mean rain is just its runny nose? Yuck! I got wet just a while ago.",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "cloud/00c918b24cd2.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "The medicine for that is hot pepper soup. Once that steam goes up, the cloud will feel better.",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "cloud/6eb31c933fd3.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "The steam is going up, Mr. Cloud. It's hot. Blow on it and drink up.",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "cloud/0188b8a95570.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "Look, the rain has stopped. Look, the sun is out too.",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "cloud/4d7064c93274.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "I found my kite, but it's sneezing too. Achoo.",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "cloud/fd63e47fed29.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "It was not the kite that sneezed, Ramu. It was you. Come, the rest of the soup is for you.",
+     "missing": []
+    }
+   }
+  },
+  "ta-IN": {
+   "line-1": {
+    "file": "cloud/ff787707e640.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அம்மோ, வானம் உடைஞ்சு போச்சு. என் பட்டம் இன்னும் வெளியவே இருக்கு.",
+     "missing": []
+    }
+   },
+   "line-2": {
+    "file": "cloud/0cbe24e42f0b.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "வானம் எங்கேயாவது உடையுமா ராமு? ஆனா அவ்வளவு சத்தமா யாரு கத்துனாங்க பாட்டி?",
+     "missing": []
+    }
+   },
+   "line-3": {
+    "file": "cloud/e1a304ec6ee1.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அது கத்துறது இல்லம்மா, தும்மல். நம்ம ஊரு மேகத்துக்கு ஜலதோஷம் பிடிச்சிருக்கு.",
+     "missing": []
+    }
+   },
+   "line-4": {
+    "file": "cloud/5e2c14bb8044.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "மேகத்துக்கு ஜலதோஷமா? அப்போ அதோட மூக்கு எங்க இருக்கு?",
+     "missing": []
+    }
+   },
+   "line-5": {
+    "file": "cloud/6ef40ed049e0.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அதுதான் அதோட கஷ்டம். மூக்கு எங்க இருக்குன்னு தெரியாம ஊர் முழுக்க சுத்திட்டு தும்முது.",
+     "missing": []
+    }
+   },
+   "line-6": {
+    "file": "cloud/2a123ac30eee.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அப்போ மழை பெய்யறதுன்னா அதோட மூக்கு ஒழுகுதா? சேச்சி, நான் இப்பதான் நனைஞ்சேன்.",
+     "missing": []
+    }
+   },
+   "line-7": {
+    "file": "cloud/4e6e4bb7db0a.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "அதுக்கு மருந்து சூடா மிளகு ரசம். அந்த ஆவி மேல போனா மேகத்துக்கு இதமா இருக்கும்.",
+     "missing": []
+    }
+   },
+   "line-8": {
+    "file": "cloud/4c127a8236dd.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "ஆவி மேலே போகுது. மேகத்தாரே, சூடா இருக்கு. ஊதி ஊதி குடிங்க.",
+     "missing": []
+    }
+   },
+   "line-9": {
+    "file": "cloud/69c25d5a4dd0.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "பாருங்க, மழை நின்னு போச்சு. அதோ, வெயிலும் வந்துடுச்சு.",
+     "missing": []
+    }
+   },
+   "line-10": {
+    "file": "cloud/24920508f105.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "என் பட்டம் கிடைச்சிருச்சு. ஆனா அதுவும் தும்முது. ஹாச்சு.",
+     "missing": []
+    }
+   },
+   "line-11": {
+    "file": "cloud/3a816025e477.mp3",
+    "check": {
+     "ok": true,
+     "transcript": "தும்முனது பட்டமில்லடா, நீதான். வா, மீதி இருக்கிற ரசம் உனக்குத்தான்.",
+     "missing": []
+    }
+   }
+  }
+ }
+}

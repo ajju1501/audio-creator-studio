@@ -31,7 +31,7 @@ export const LIMITS = { scriptChars: 6000, lineChars: 500, lines: 80, characters
 /** POST /api/analyze -> Episode */
 export interface AnalyzeRequest { script: string; language: Language }
 /** POST /api/speak -> audio/wav body, 24 kHz mono, before the aged effect */
-export interface SpeakRequest { text: string; language: Language; voice: Voice }
+export interface SpeakRequest { text: string; language: Language; voice: Voice; take?: number } // take 1, 2... asks for a new recording
 /** POST /api/translate -> Episode with the same ids, new text and voices suited to the language */
 export interface TranslateRequest { episode: Episode; to: Language }
 /** POST /api/check, multipart: audio (wav), text, language -> CheckResult */

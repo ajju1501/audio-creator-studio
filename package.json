@@ -10,6 +10,7 @@
   "scripts": {
     "voice-test": "node --env-file-if-exists=.env voice-test/run.mjs",
     "voice-test:dry": "node voice-test/run.mjs --dry-run",
+    "samples": "node --env-file-if-exists=.env --import tsx scripts/make-samples.mts",
     "test": "node --import tsx --test 'test/**/*.test.*'",
     "dev": "next dev",
     "build": "next build",

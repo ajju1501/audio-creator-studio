@@ -1,0 +1,122 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import { clipKey, clipState, linesOf, setLine, setScene } from '../lib/client/project';
+import type { Version } from '../lib/client/project';
+import { lineRef } from '../lib/client/studio';
+import type { State } from '../lib/client/studio';
+import { EFFECT_NAMES, MOOD_NAMES } from '../lib/client/words';
+import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../lib/types';
+import type { Effect, Line, Mood, Scene } from '../lib/types';
+import { Field, GrowingText, Icon, Spinner } from './bits';
+import { studio, usePlayer } from './use-studio';
+
+type RowProps = { state: State; version: Version; scene: Scene; line: Line; number: number; original?: string; onAdd: () => void; canAdd: boolean };
+
+function Row({ state, version, scene, line, number, original, onAdd, canAdd }: RowProps) {
+  const { project, have } = state;
+  const { episode } = version;
+  const status = state.lines[lineRef(episode.language, line.id)];
+  const clip = clipState(project, version, line, have);
+  const key = clipKey(project, episode, line);
+  const check = key && clip === 'current' ? project.checks[key] : undefined;
+  const flagged = check && !check.ok && !check.dismissed;
+  const long = line.text.trim().length > LIMITS.lineChars;
+  const speaking = usePlayer((player) => player.playing && player.lineId === line.id);
+  const dye = episode.characters.findIndex((character) => character.id === line.characterId);
+  const label = `line ${number}`;
+  const word = status?.busy === 'making' ? 'Making' : clip === 'outdated' ? 'Out of date' : clip === 'current' ? 'Ready' : clip === 'empty' ? 'No text' : version.voiced ? 'Not made yet' : '';
+  return (
+    <li className="line" data-dye={dye} data-speaking={speaking || undefined} aria-current={speaking || undefined}>
+      <div className="line-top">
+        <select className="speaker" value={line.characterId} aria-label={`Who says ${label}`}
+          onChange={(event) => studio.edit(setLine(line.id, { characterId: event.target.value }))}>
+          {episode.characters.map((character) => <option key={character.id} value={character.id}>{character.name || 'Unnamed'}</option>)}
+        </select>
+        {word && <span className="clip" data-clip={status?.busy ? 'busy' : clip}>{word}</span>}
+      </div>
+      <GrowingText id={line.id} lang={episode.language} value={line.text} aria-label={`Text of ${label}`} aria-invalid={long || undefined}
+        placeholder="What do they say?" onChange={(event) => studio.edit(setLine(line.id, { text: event.target.value }))} />
+      {original !== undefined && original !== line.text && <p className="original" lang={project.source ?? undefined}>{original}</p>}
+      {long && <p className="line-problem">This line is over {LIMITS.lineChars} characters. Split it into two lines.</p>}
+      {status?.error && (
+        <div className="line-problem" role="alert"><p>{status.error}</p>
+          {clip !== 'empty' && <button type="button" onClick={() => void studio.makeAgain(line.id)}>Try this line again</button>}
+        </div>
+      )}
+      {flagged && !status && (
+        <div className="line-check">
+          <p>This may not sound right.{check.transcript ? <> We heard: <q lang={episode.language}>{check.transcript}</q></> : ' We could not hear any words.'}</p>
+          {check.missing.length > 0 && <p>Not heard: <span lang={episode.language}>{check.missing.join(', ')}</span></p>}
+          <div className="row">
+            <button type="button" onClick={() => void studio.makeAgain(line.id)}>Make again</button>
+            <button type="button" className="quiet" onClick={() => studio.acceptLine(line.id)}>It sounds fine</button>
+          </div>
+        </div>
+      )}
+      <div className="line-tools">
+        <button type="button" className="quiet" disabled={status?.busy === 'making' || clip === 'empty'} onClick={() => void studio.hearLine(line.id)}
+          aria-label={status?.busy === 'playing' ? `Stop ${label}` : `Hear ${label}`}>
+          {status?.busy === 'making' ? <Spinner /> : <Icon name={status?.busy === 'playing' ? 'stop' : 'play'} />}{status?.busy === 'playing' ? 'Stop' : 'Hear'}
+        </button>
+        <select value={line.effect ?? ''} aria-label={`Sound effect for ${label}`}
+          onChange={(event) => studio.edit(setLine(line.id, { effect: (event.target.value || undefined) as Effect | undefined }))}>
+          <option value="">No effect</option>
+          {EFFECTS.map((effect) => <option key={effect} value={effect}>{EFFECT_NAMES[effect]}</option>)}
+        </select>
+        <span className="spacer" />
+        {clip === 'current' && !flagged && (
+          <button type="button" className="quiet only-icon" disabled={Boolean(status?.busy)} onClick={() => void studio.makeAgain(line.id)}
+            aria-label={`Make ${label} again`} title="Make this voice again"><Icon name="again" /></button>
+        )}
+        <button type="button" className="quiet only-icon" disabled={!canAdd} onClick={onAdd} aria-label={`Add a line after ${label}`} title="Add a line below"><Icon name="plus" /></button>
+        <button type="button" className="quiet only-icon" onClick={() => studio.deleteLine(scene.id, line)} aria-label={`Delete ${label}`} title="Delete this line"><Icon name="bin" /></button>
+      </div>
+    </li>
+  );
+}
+
+export function Scenes({ state, version }: { state: State; version: Version }) {
+  const { episode } = version;
+  const added = useRef('');
+  const source = state.project.source;
+  const originals = version.from && source && source !== episode.language
+    ? new Map(linesOf(state.project.versions[source]!.episode).map((line) => [line.id, line.text])) : undefined;
+  const canAdd = linesOf(episode).length < LIMITS.lines;
+  const add = (scene: Scene, index: number, characterId: string) => { added.current = studio.addLine(scene.id, index, characterId); };
+  useEffect(() => {
+    if (added.current) document.getElementById(added.current)?.focus();
+    added.current = '';
+  });
+  let number = 0;
+  return (
+    <section id="lines" aria-labelledby="lines-title">
+      <h2 id="lines-title">Script</h2>
+      {originals && !version.voiced && (
+        <p className="review">Read the {LANGUAGES[episode.language]} text and fix anything that sounds wrong. The original is under each line. No voices have been made yet.</p>
+      )}
+      {episode.scenes.map((scene, index) => (
+        <div className="scene" key={scene.id} role="group" aria-label={`Scene ${index + 1}`}>
+          <div className="scene-top">
+            <input className="scene-title" value={scene.title} maxLength={120} lang={episode.language} aria-label={`Title of scene ${index + 1}`}
+              onChange={(event) => studio.edit(setScene(scene.id, { title: event.target.value }))} />
+            <Field label="Music">
+              <select value={scene.mood} onChange={(event) => studio.edit(setScene(scene.id, { mood: event.target.value as Mood }))}>
+                {MOODS.map((mood) => <option key={mood} value={mood}>{MOOD_NAMES[mood]}</option>)}
+              </select>
+            </Field>
+          </div>
+          <ol className="lines">
+            {scene.lines.map((line, at) => (
+              <Row key={line.id} {...{ state, version, scene, line, canAdd }} number={++number} original={originals?.get(line.id)}
+                onAdd={() => add(scene, at + 1, line.characterId)} />
+            ))}
+          </ol>
+          {!scene.lines.length && (
+            <button type="button" disabled={!canAdd} onClick={() => add(scene, 0, episode.characters[0].id)}><Icon name="plus" /> Add a line to this scene</button>
+          )}
+        </div>
+      ))}
+      {!canAdd && <p className="hint">{LIMITS.lines} lines is the limit for one episode.</p>}
+    </section>
+  );
+}

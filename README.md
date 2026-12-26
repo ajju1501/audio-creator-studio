@@ -1,29 +1,51 @@
 # Audio Creator Studio
 
-Turn one story script into a full-cast Indian audio episode: a fitting voice for every character, regional background music, and files ready for video editing.
+Paste a story script, pick a language, and get a full-cast Indian audio episode: a fitting voice for every character, regional background music, sound effects, and files ready for your video editor.
 
 Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
 
-**Status:** early build. The voice test works today; the web app comes next.
+## What it does
 
-## Run the voice test
+1. **Reads your script.** It finds the characters, scenes and moods, and gives each character a voice: a girl, a boy, a grandmother, a narrator and so on.
+2. **Makes the voices.** Each voice is listened to again, and lines with wrong or missing words are pointed out.
+3. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
+4. **Makes other languages.** The same episode can be made in Telugu, Hindi, Tamil, English, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia.
+5. **Gives you files.** Download one MP3, or a ZIP with a track for each character, music, effects and subtitles.
 
-You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management). The older-voice effect also needs [ffmpeg](https://ffmpeg.org).
+Two sample stories play at once in four languages, without using any credits.
 
-1. Copy `.env.example` to `.env` and add your key.
-2. Check the cost without using credits: `npm run voice-test:dry`
-3. Create the clips: `npm run voice-test`
-4. Open `output/voice-test/index.html`, choose a voice for each character and press **Play scene**.
+## How it uses Sarvam
 
-Finished clips are saved, so running it again does not pay for the same line twice.
+| Step | Sarvam service |
+| --- | --- |
+| Finding characters, scenes and moods | Sarvam 105B |
+| Character voices | Bulbul v4 Flash |
+| Listening back for wrong words | Saaras v4 |
+| Translating the whole story in context | Gemma 4, an open model hosted by Sarvam |
 
-## Run the checks
+## Run it
 
-`npm test` uses a local stand-in server. It needs no key and uses no credits.
+You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
 
-## Planned
+1. Copy `.env.example` to `.env` and add your key. The key stays on the server and is never sent to the browser.
+2. `npm install`
+3. `npm run build`
+4. `npm start`, then open http://localhost:3000
 
-- Find the characters, moods and scenes in a pasted script (Sarvam 105B)
-- Create the same episode in other languages (Sarvam Translate)
-- Listen back to every clip for wrong words (Saaras)
-- Regional music, mixing, subtitles and a ZIP download
+Scripts, edits and voices are saved in your browser. The server keeps finished results for up to a day, so the same line is not paid for twice.
+
+### Spending limits
+
+`DAILY_SPEND_CAP_RUPEES` (50) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. The totals are kept in memory, so they start again when the server restarts and are not shared between servers.
+
+## Checks
+
+- `npm test` uses a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm run typecheck`
+
+## Sample stories and voice test
+
+- `npm run samples` makes the ready-made sample voices in `public/samples`. It uses credits and needs [ffmpeg](https://ffmpeg.org).
+- `npm run voice-test` makes the clips we used to choose the Telugu voices. See the cost first with `npm run voice-test:dry`.
+
+The voices are AI-generated. Please say so where you publish.
