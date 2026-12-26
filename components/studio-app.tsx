@@ -1,10 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { linesOf, tally } from '../lib/client/project';
 import type { Version } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
 import { speakerLabel } from '../lib/client/voices';
 import { NATIVE, count } from '../lib/client/words';
+import { SAMPLES } from '../lib/samples';
 import { LANGUAGES } from '../lib/types';
 import type { Language } from '../lib/types';
 import { Cast } from './cast';
@@ -65,6 +67,18 @@ export function StudioApp() {
   }, [notice]);
   useEffect(() => { if (opened) window.scrollTo({ top: 0 }); }, [opened]);
 
+  // The landing page links here with a story to open.
+  useEffect(() => {
+    if (!ready) return;
+    const story = SAMPLES.find(({ id }) => id === new URLSearchParams(location.search).get('story'));
+    if (!story) return;
+    history.replaceState(null, '', location.pathname);
+    const run = () => void studio.openSample(story);
+    const { source, script } = studio.getState().project;
+    if (!source && !script.trim()) run();
+    else ask({ title: 'Open the sample story?', action: 'Open the story', run, text: 'It replaces the script and episode you were working on in this browser.' });
+  }, [ready, ask]);
+
   const startOver = () => ask({
     title: 'Start over?', action: 'Delete and start over', run: () => studio.startOver(),
     text: 'The script, your edits, every language and all voices will be deleted from this browser. Download what you want to keep first.',
@@ -74,7 +88,7 @@ export function StudioApp() {
     <div className="app" data-open={version ? true : undefined}>
       <header className="top">
         <div className="wide">
-          <h1>Audio Creator Studio</h1>
+          <h1 className="brand"><Link href="/">Audio Creator Studio</Link></h1>
           {version && (
             <nav aria-label="On this page">
               <a href="#studio">Studio</a><a href="#cast">Cast</a><a href="#downloads">Downloads</a><a href="#lines">Script</a><a href="#languages">Languages</a>
@@ -86,22 +100,19 @@ export function StudioApp() {
 
       {version ? (
         <main className="wide work">
+          <ScriptBox state={state} ask={ask} />
           <Hero state={state} version={version} />
           <Listen state={state} version={version} />
           <Cast state={state} version={version} />
           <Download state={state} version={version} />
           <Scenes state={state} version={version} />
           <Languages state={state} version={version} ask={ask} />
-          <details className="source-script">
-            <summary>Original script</summary>
-            <ScriptBox state={state} ask={ask} />
-          </details>
         </main>
       ) : (
         <main className="wide begin">
           <div className="begin-top">
-            <h2>Paste a story.<br />Hear the whole cast.</h2>
-            <p className="lead">Every character gets a fitting voice, every scene gets Indian background music, and you get MP3 files ready for your video editor, in 11 languages.</p>
+            <h2>Start with a script</h2>
+            <p className="lead">Paste it or upload a file. You can check the cast and every line before any voice is made.</p>
           </div>
           <ScriptBox state={state} ask={ask} />
           <Samples state={state} ask={ask} />

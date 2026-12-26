@@ -31,12 +31,18 @@ const BLOCKS: [RegExp, Language][] = [
   [/[\u0B00-\u0B7F]/g, 'od-IN'], [/[a-z]/gi, 'en-IN'],
 ];
 
+const ENGLISH = new Set('the a an and is are was were it i you he she we they my your his her our of to in on at for with that this there what why who how not do did have has but so then can will from'.split(' '));
+
 /** The language to suggest when the text is clearly not written in the chosen one. */
 export function suggestLanguage(text: string, chosen: Language): Language | null {
   const [best] = BLOCKS.map(([letters, language]) => ({ language, found: text.match(letters)?.length ?? 0 })).sort((a, b) => b.found - a.found);
   if (best.found < 20 || best.language === chosen) return null;
   if (best.language === 'hi-IN' && chosen === 'mr-IN') return null; // Hindi and Marathi share a script.
-  if (best.language === 'en-IN') return null; // Many scripts are typed in English letters.
+  if (best.language === 'en-IN') { // Many Indian scripts are typed in English letters, so look for English words.
+    const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+    const english = words.filter((word) => ENGLISH.has(word)).length;
+    return english >= 4 && english / words.length > 0.2 ? 'en-IN' : null;
+  }
   return best.language;
 }
 

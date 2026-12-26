@@ -15,7 +15,7 @@ export const ROLES: readonly Role[] = ['girl', 'boy', 'woman', 'man', 'grandmoth
 const LINE_TARGET = 320;
 // Room for the longest honest reply. Without this a reply stuck in a loop runs, and bills, up to a far higher limit.
 export const maxTokensFor = (script: string) => 1000 + countChars(script);
-const CACHE_VERSION = '1'; // Raise this when the prompt or the checks change.
+const CACHE_VERSION = '2'; // Raise this when the prompt or the checks change.
 
 const text = { type: 'string' };
 const object = (properties: Record<string, object>) => ({
@@ -66,7 +66,8 @@ Characters
 - role: girl, boy, woman, man, grandmother, grandfather or narrator. Judge from names, family words (for example Ammamma, Nani and Dadi are grandmothers; Thatha and Dada are grandfathers), age and context. Ghosts, gods and animals take the closest role.
 
 Scenes
-- Start a new scene only when the place, time or mood clearly changes. Most short scripts have one to three scenes. Give each a short title in the script's language.
+- If the script marks its scenes with headings, such as "Scene 2: The truth" or a short title on its own line, start a new scene at every heading and use the heading as the title, without the word Scene or its number.
+- Without headings, start a new scene only when the place, time or mood clearly changes. Most short scripts have one to three scenes. Give each a short title in the script's language.
 - effect: almost every line is none. Give a sound to one line only, the line where the script mentions it or the line just before the note that mentions it.
 
 Read to the very end of the script. The last spoken words of the script must be in your last line.
