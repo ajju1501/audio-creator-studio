@@ -8,7 +8,7 @@ Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon,
 
 ## Run the voice test
 
-You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management). There is nothing to install.
+You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management). The older-voice effect also needs [ffmpeg](https://ffmpeg.org).
 
 1. Copy `.env.example` to `.env` and add your key.
 2. Check the cost without using credits: `npm run voice-test:dry`

@@ -1,12 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { estimateRupees, speak } from '../lib/sarvam.mjs';
+import { ageVoice } from './age.mjs';
 import { renderPage } from './page.mjs';
 import { characters, language } from './scene.mjs';
 
 const out = 'output/voice-test';
 const jobs = characters.flatMap((c) => c.takes.map((take, i) => ({ c, take, file: `${c.id}-${i + 1}.wav` })));
-const chars = jobs.reduce((sum, job) => sum + [...job.c.text].length, 0);
+const chars = jobs.reduce((sum, job) => sum + [...(job.take.text ?? job.c.text)].length, 0);
 console.log(`${jobs.length} clips, ${chars} characters, about ₹${estimateRupees(chars).toFixed(2)} before GST.`);
 
 if (process.argv.includes('--dry-run')) {
@@ -22,7 +23,7 @@ if (process.argv.includes('--dry-run')) {
     take.file = file;
     try {
       const { audio, cached } = await speak({ text: c.text, language, ...take });
-      await writeFile(join(out, file), audio);
+      await writeFile(join(out, file), take.aged ? await ageVoice(audio) : audio);
       console.log(`${c.name}: ${take.speaker} ${cached ? '(saved copy, free)' : 'done'}`);
     } catch (error) {
       take.failed = true;

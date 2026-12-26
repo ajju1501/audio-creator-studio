@@ -6,3 +6,5 @@ node_modules/
 output/
 .next/
 .DS_Store
+*.tsbuildinfo
+next-env.d.ts

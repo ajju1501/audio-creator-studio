@@ -8,7 +8,7 @@ export function renderPage(characters) {
 <p lang="te">${escape(c.text)}</p>
 ${c.takes
   .map(
-    (t, i) => `<div class="take"><label><input type="radio" name="${escape(c.id)}" value="${i}" data-file="${escape(t.file)}" data-voice="${escape(t.speaker)}"${i === 0 ? ' checked' : ''}> Voice ${i + 1} <small>${escape(t.speaker)}, speed ${t.pace}, pitch ${t.pitch}</small></label>
+    (t, i) => `<div class="take"><label><input type="radio" name="${escape(c.id)}" value="${i}" data-file="${escape(t.file)}" data-voice="${escape(t.speaker)}"${i === 0 ? ' checked' : ''}> Voice ${i + 1} <small>${escape(t.speaker)}, speed ${t.pace}, pitch ${t.pitch}${t.aged ? ', older effect' : ''}</small></label>
 <audio controls preload="none" src="${escape(t.file)}"></audio></div>`,
   )
   .join('\n')}</fieldset>`,
