@@ -9,3 +9,6 @@ output/
 *.tsbuildinfo
 next-env.d.ts
 .claude/
+video/assets/soundtrack.wav
+video/assets/gsap.min.js
+video/.hyperframes/

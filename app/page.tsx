@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Icon } from '../components/bits';
 import { Demo } from '../components/demo';
+import { Film } from '../components/film';
 import { NATIVE } from '../lib/client/words';
 import { LANGUAGES } from '../lib/types';
 import type { Language } from '../lib/types';
@@ -32,6 +33,8 @@ export default function Page() {
             <div className="row"><Link className="button main" href="/studio">Launch studio</Link><a className="button" href="#how">How it works</a></div>
           </div>
         </section>
+
+        <Film />
 
         <Demo />
 

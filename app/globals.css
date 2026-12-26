@@ -108,6 +108,11 @@ footer button { margin-left: auto; }
 .opening h1 { font-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem); line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
 .opening > div { display: grid; gap: 1.5rem; }
 .opening .button, .closing .button { min-height: 3.25rem; padding-inline: 1.5rem; }
+.film { padding-bottom: 3.5rem; scroll-margin-top: 1rem; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: var(--well); }
+.film > div { position: relative; }
+.film button { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; min-height: 3.5rem; padding-inline: 1.75rem; font-size: 1.125rem; box-shadow: 0 0.5rem 2rem rgb(42 13 8 / 0.55); }
+.film p { margin-top: 0.875rem; color: var(--soft); }
 .demo-box { display: grid; gap: 1.25rem; padding: 1.125rem; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); }
 .demo-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
 .demo .play { min-width: 10.5rem; background: var(--gold); border-color: var(--gold); }
@@ -121,7 +126,7 @@ footer button { margin-left: auto; }
 .demo .playhead { inset-block: 0; }
 .demo-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 2rem; font-size: 0.9375rem; }
 .demo-end a { padding-block: 0.25rem; color: var(--gold-up); text-underline-offset: 0.25em; }
-.landing main > section:not(.opening, .demo) { padding-block: 5.5rem 0; }
+.landing main > section:not(.opening, .film, .demo) { padding-block: 5.5rem 0; }
 .landing main h2 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.625rem); line-height: 1.2; text-wrap: balance; }
 .landing h3 { margin: 0; font-size: 1.1875rem; font-weight: 600; color: var(--cream); }
 .how ol { display: grid; gap: 2.5rem 2rem; margin-top: 2.25rem; }
