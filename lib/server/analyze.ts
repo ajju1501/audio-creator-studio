@@ -10,6 +10,7 @@ import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../types';
 import type { Effect, Emotion, Episode, Language, Mood, Role, Scene } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
 import { AppError } from './errors';
+import { addFeelings } from './feelings';
 import { askForJson, countChars } from './sarvam';
 import { similarity, wordKey, wordsOf, type Word } from '../words';
 
@@ -19,7 +20,7 @@ export const ROLES: readonly Role[] = ['girl', 'boy', 'woman', 'man', 'grandmoth
 const LINE_TARGET = 320;
 // Room for the longest honest reply. Without this a reply stuck in a loop runs, and bills, up to a far higher limit.
 export const maxTokensFor = (script: string) => 1000 + countChars(script);
-const CACHE_VERSION = '4'; // Raise this when the prompt or the checks change.
+const CACHE_VERSION = '5'; // Raise this when the prompt or the checks change.
 
 const text = { type: 'string' };
 const object = (properties: Record<string, object>) => ({
@@ -274,14 +275,30 @@ export function readDraft(reply: string, script: string, language: Language = 'e
   const quotes = [...spoken.matchAll(/[“"]([^“”"\n]{1,1500})[”"]/g)].map((m) => [m.index, m.index + m[0].length]);
   const lineOf = (at: number) => spoken.lastIndexOf('\n', at);
   const narrator = () => [...people].find(([, person]) => person.role === 'narrator')?.[0] ?? 'narrator';
+  const matched = new Set(places.flatMap((place) => place?.at ?? []));
+  // In a plain story every word is spoken, so one or two words that the model dropped go straight back into their line.
+  const dropped = (from: number, to: number) => !hasLabels && to - from >= 1 && to - from <= 2
+    && words.slice(from, to).every((w, k) => !matched.has(from + k) && !optional(w) && (language === 'en-IN' || LETTERS[language].test(w.key)))
+    && !/["“”\n]/.test(spoken.slice(words[from - 1].end, words[to - 1].end));
   flat.forEach((line, i) => {
     const place = places[i];
     if (!place) return;
+    let next = place.last + 1;
+    while (next < words.length && !matched.has(next)) next++;
+    for (const to of [place.last + 2, place.last + 3]) {
+      // Only up to the end of the sentence, or up to the next line that was copied.
+      if (to <= words.length && dropped(place.last + 1, to) && (to === next || /^[.!?…।॥]/u.test(spoken.slice(words[to - 1].end)))) {
+        for (let w = place.last + 1; w < to; w++) place.at.push(w);
+        place.last = to - 1;
+        break;
+      }
+    }
     // Cut the line wherever the model skipped real words. The skipped words are put back further down.
     const pieces: number[][] = [];
     for (const w of place.at) {
       const last = pieces.at(-1)?.at(-1);
-      if (last !== undefined && words.slice(last + 1, w).every(optional)) pieces.at(-1)!.push(w);
+      if (last !== undefined && w > last + 1 && dropped(last + 1, w)) pieces.at(-1)!.push(...Array.from({ length: w - last }, (_, k) => last + 1 + k));
+      else if (last !== undefined && words.slice(last + 1, w).every(optional)) pieces.at(-1)!.push(w);
       else pieces.push([w]);
     }
     if (pieces.length > 1) problems.push('Some words were left out from the middle of a line.');
@@ -532,7 +549,9 @@ export async function analyzeScript(rawScript: string, language: Language, visit
   if (!draft) throw new AppError(502, 'We could not read this script clearly. Try writing each line as "Name: words" and send it again.');
 
   draft.characters = draft.characters.map((person) => ({ ...person, ...voices.get(nameKey(person.name)) }));
-  const episode = buildEpisode(draft, language);
+  const built = buildEpisode(draft, language);
+  // Scripts with a list of voices were already directed line by line. Plain stories were not.
+  const episode = voices.size ? built : await addFeelings(built, visitor);
   await writeCache(key, Buffer.from(JSON.stringify(episode)));
   return episode;
 }

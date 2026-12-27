@@ -8,6 +8,14 @@ export const LANGUAGES = {
 } as const;
 export type Language = keyof typeof LANGUAGES;
 
+/** Subtitles can also be written in these languages, which have no voices yet. */
+export const SUBTITLE_LANGUAGES = {
+  ...LANGUAGES,
+  'as-IN': 'Assamese', 'brx-IN': 'Bodo', 'doi-IN': 'Dogri', 'ks-IN': 'Kashmiri', 'kok-IN': 'Konkani', 'mai-IN': 'Maithili',
+  'mni-IN': 'Manipuri', 'ne-IN': 'Nepali', 'sa-IN': 'Sanskrit', 'sat-IN': 'Santali', 'sd-IN': 'Sindhi', 'ur-IN': 'Urdu',
+} as const;
+export type SubtitleLanguage = keyof typeof SUBTITLE_LANGUAGES;
+
 export type Role = 'girl' | 'boy' | 'woman' | 'man' | 'grandmother' | 'grandfather' | 'narrator';
 export const MOODS = ['calm', 'playful', 'spooky', 'tense', 'sad', 'devotional', 'heroic', 'happy'] as const;
 export type Mood = (typeof MOODS)[number];
@@ -36,6 +44,12 @@ export interface AnalyzeRequest { script: string; language: Language }
 /** POST /api/understand -> the script with only its spoken lines, and how many lines of notes were left out */
 export interface UnderstandRequest { script: string; language: Language }
 export interface Understood { script: string; leftOut: number }
+/** POST /api/dictate, multipart: audio (wav, up to 30 seconds), language -> the words that were told */
+export interface Dictated { text: string }
+/** POST /api/shape -> a told or written story as a script of "Name: words" lines */
+export interface ShapeRequest { story: string; language: Language }
+/** POST /api/subtitles -> the same lines in another language, in the same order */
+export interface SubtitlesRequest { lines: string[]; from: Language; to: SubtitleLanguage }
 /** POST /api/speak -> audio/wav body, 24 kHz mono, before the aged effect */
 export interface SpeakRequest { text: string; language: Language; voice: Voice; emotion?: Emotion; take?: number } // take 1, 2... asks for a new recording
 /** POST /api/translate -> Episode with the same ids, new text and voices suited to the language */

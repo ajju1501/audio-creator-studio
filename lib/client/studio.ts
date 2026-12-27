@@ -1,6 +1,6 @@
 // Holds the app's state and runs everything that takes time: voices, checks, mixing, translation and files.
-import { LANGUAGES, LIMITS } from '../types';
-import type { Episode, Language, Line, MixOptions } from '../types';
+import { LANGUAGES, LIMITS, SUBTITLE_LANGUAGES } from '../types';
+import type { Episode, Language, Line, MixOptions, SubtitleLanguage } from '../types';
 import type * as Api from './api';
 import type { Sample } from '../samples';
 import type { AudioEngine } from './audio';
@@ -16,7 +16,7 @@ import { joinVoices, wavesOf } from './waves';
 import type { ClipStore } from './storage';
 
 export interface Deps {
-  api: Pick<typeof Api, 'understand' | 'analyze' | 'translate' | 'speak' | 'check' | 'samplePack' | 'sampleClip'>;
+  api: Pick<typeof Api, 'understand' | 'analyze' | 'translate' | 'speak' | 'check' | 'subtitles' | 'samplePack' | 'sampleClip'>;
   clips: ClipStore;
   engine: () => Promise<AudioEngine>;
   player: Pick<Player, 'load' | 'reset' | 'playClip' | 'stopClip' | 'unlock'>;
@@ -46,7 +46,7 @@ export interface State {
   renders: Partial<Record<Language, { signature: string; track: Track }>>;
   rendering: Language | null;
   renderError: string;
-  packing: FileKind | null;
+  packing: FileKind | 'srt' | null;
   packError: string;
   notice: Notice | null;
   notSaving: boolean;
@@ -60,6 +60,7 @@ export const firstState: State = {
 export const lineRef = (language: Language, lineId: string) => `${language}:${lineId}`;
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'Something went wrong. Try again.');
 const isStop = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
+const fileName = ({ title }: Episode) => title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 60) || 'Episode';
 const RENDER_WAIT_MS = 300;
 const SAVE_WAIT_MS = 400;
 
@@ -565,8 +566,8 @@ export class Studio {
     try {
       const { project, have } = this.state;
       const engine = await this.deps.engine();
-      const { language, title } = version.episode;
-      const name = `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 60) || 'Episode'} (${LANGUAGES[language]})`;
+      const { language } = version.episode;
+      const name = `${fileName(version.episode)} (${LANGUAGES[language]})`;
       const ready = this.state.renders[language];
       const fresh = ready?.signature === renderSignature(project, version, have) ? ready : undefined;
       let file: Blob;
@@ -583,6 +584,28 @@ export class Studio {
       this.deps.download(file, `${name}${part}.${kind === 'zip' ? 'zip' : 'mp3'}`);
       this.set({ packing: null });
       this.notify(`${kind === 'zip' ? 'ZIP' : 'MP3'} saved to your downloads.`);
+    } catch (error) {
+      if (!session.aborted) this.set({ packing: null, packError: messageOf(error) });
+    }
+  }
+
+  /** Subtitles timed to the mix on screen, in its own language or another one. */
+  async downloadSubtitles(to: SubtitleLanguage) {
+    const version = this.version;
+    const timeline = version && this.state.renders[version.episode.language]?.track.timeline;
+    if (!version || !timeline || this.state.packing) return;
+    const session = this.session.signal;
+    const { language } = version.episode;
+    this.set({ packing: 'srt', packError: '' });
+    try {
+      const lines = to === language ? timeline.map(({ text }) => text)
+        : await this.deps.api.subtitles({ lines: timeline.map(({ text }) => text), from: language, to }, session);
+      const { toSrt } = await this.deps.engine();
+      if (session.aborted) return;
+      const file = new Blob([toSrt(timeline.map((line, i) => ({ ...line, text: lines[i] })))], { type: 'application/x-subrip' });
+      this.deps.download(file, `${fileName(version.episode)} - subtitles (${SUBTITLE_LANGUAGES[to]}).srt`);
+      this.set({ packing: null });
+      this.notify(`${SUBTITLE_LANGUAGES[to]} subtitles saved to your downloads.`);
     } catch (error) {
       if (!session.aborted) this.set({ packing: null, packError: messageOf(error) });
     }

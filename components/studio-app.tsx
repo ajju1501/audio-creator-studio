@@ -75,6 +75,7 @@ export function StudioApp() {
     history.replaceState(null, '', location.pathname);
     const run = () => void studio.openSample(story);
     const { source, script } = studio.getState().project;
+    if (source && script === story.script) return; // It is already open, perhaps with their own edits.
     if (!source && !script.trim()) run();
     else ask({ title: 'Open the sample story?', action: 'Open the story', run, text: 'It replaces the script and episode you were working on in this browser.' });
   }, [ready, ask]);
@@ -122,8 +123,8 @@ export function StudioApp() {
       ) : (
         <main className="wide begin">
           <div className="begin-top">
-            <h2>Start with a script</h2>
-            <p className="lead">Paste it, or upload up to 3 PDF, Word or text files. You can check the cast and every line before any voice is made.</p>
+            <h2>Start with a story</h2>
+            <p className="lead">Write it, upload it, or tell it aloud. You can check the cast and every line before any voice is made.</p>
           </div>
           <ScriptBox state={state} ask={ask} />
           <Samples state={state} ask={ask} />

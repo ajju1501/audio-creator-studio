@@ -6,8 +6,8 @@ import type { Version } from '../lib/client/project';
 import type { FileKind, State } from '../lib/client/studio';
 import { count, studioClock } from '../lib/client/words';
 import { POINTS, guessTimeline, wavePath } from '../lib/client/waves';
-import { LANGUAGES } from '../lib/types';
-import type { Language } from '../lib/types';
+import { LANGUAGES, SUBTITLE_LANGUAGES } from '../lib/types';
+import type { Language, SubtitleLanguage } from '../lib/types';
 import { Icon, Problem, Slider, Spinner } from './bits';
 import { player, studio, usePlayer } from './use-studio';
 import type { Question } from './use-studio';
@@ -252,6 +252,8 @@ export function Languages({ state, version, ask }: { state: State; version: Vers
 export function Download({ state, version }: { state: State; version: Version }) {
   const { packing, packError, renders, work } = state;
   const { language, characters } = version.episode;
+  const [picked, setPicked] = useState<SubtitleLanguage | null>(null);
+  const subtitles = picked ?? language;
   const ready = Boolean(renders[language]);
   const blocked = !ready || Boolean(packing) || work?.kind === 'make';
   const files: { kind: FileKind; name: string; about: string }[] = [
@@ -279,6 +281,20 @@ export function Download({ state, version }: { state: State; version: Version })
             </button>
           </li>
         ))}
+        <li className="subtitles">
+          <span className="file-icon"><Icon name="text" /></span>
+          <div><strong>Subtitles</strong>{!ready && <small>Not made yet</small>}
+            <p>Timed to this episode, ready for YouTube. {subtitles === language ? 'Pick another language to reach more viewers.' : 'Translated by Sarvam. Ask someone who speaks it to read them first.'}</p>
+          </div>
+          <div className="row">
+            <select value={subtitles} disabled={Boolean(packing)} aria-label="Subtitle language" onChange={(event) => setPicked(event.target.value as SubtitleLanguage)}>
+              {Object.entries(SUBTITLE_LANGUAGES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+            <button type="button" disabled={blocked} aria-label={`Download ${SUBTITLE_LANGUAGES[subtitles]} subtitles`} onClick={() => void studio.downloadSubtitles(subtitles)}>
+              {packing === 'srt' ? <Spinner /> : <Icon name="save" />} SRT
+            </button>
+          </div>
+        </li>
       </ul>
       {packError && <Problem>{packError}</Problem>}
       <p className="hint">The voices are AI-generated. Say so where you publish.</p>

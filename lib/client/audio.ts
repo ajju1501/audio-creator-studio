@@ -1,7 +1,7 @@
 // Loads the audio engine only when it is first needed.
-import type { BuildZip, RenderEpisode, ToMp3 } from '../types';
+import type { BuildZip, RenderEpisode, ToMp3, ToSrt } from '../types';
 
-export interface AudioEngine { renderEpisode: RenderEpisode; toMp3: ToMp3; buildZip: BuildZip }
+export interface AudioEngine { renderEpisode: RenderEpisode; toMp3: ToMp3; buildZip: BuildZip; toSrt: ToSrt }
 
 let loading: Promise<AudioEngine> | undefined;
 

@@ -1,5 +1,5 @@
 // The only place in the browser that talks to the server.
-import type { AnalyzeRequest, CheckResult, Episode, Language, SpeakRequest, TranslateRequest, UnderstandRequest, Understood } from '../types';
+import type { AnalyzeRequest, CheckResult, Dictated, Episode, Language, ShapeRequest, SpeakRequest, SubtitlesRequest, TranslateRequest, UnderstandRequest, Understood } from '../types';
 import type { Pack } from '../samples';
 import { isEpisode } from './project';
 
@@ -77,4 +77,26 @@ export async function check(audio: ArrayBuffer, text: string, language: Language
   const body = (await (await send('/api/check', { body: form, signal })).json().catch(() => null)) as CheckResult | null;
   if (typeof body?.ok !== 'boolean' || typeof body.transcript !== 'string' || !Array.isArray(body.missing)) throw new Error(UNEXPECTED);
   return body;
+}
+
+/** The words told in one piece of a recording, written down by Sarvam Dictate. */
+export async function dictate(piece: Blob, language: Language, signal?: AbortSignal): Promise<string> {
+  const form = new FormData();
+  form.set('audio', piece, 'story.wav');
+  form.set('language', language);
+  const body = (await (await send('/api/dictate', { body: form, signal })).json().catch(() => null)) as Dictated | null;
+  if (typeof body?.text !== 'string') throw new Error(UNEXPECTED);
+  return body.text;
+}
+
+export async function shape(request: ShapeRequest, signal?: AbortSignal): Promise<string> {
+  const body = (await (await send('/api/shape', asJson(request, signal))).json().catch(() => null)) as { script?: unknown } | null;
+  if (typeof body?.script !== 'string' || !body.script) throw new Error(UNEXPECTED);
+  return body.script;
+}
+
+export async function subtitles(request: SubtitlesRequest, signal?: AbortSignal): Promise<string[]> {
+  const body = (await (await send('/api/subtitles', asJson(request, signal))).json().catch(() => null)) as { lines?: unknown } | null;
+  if (!Array.isArray(body?.lines) || body.lines.length !== request.lines.length) throw new Error(UNEXPECTED);
+  return body.lines as string[];
 }

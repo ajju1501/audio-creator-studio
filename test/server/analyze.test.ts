@@ -4,6 +4,7 @@ import { POST } from '../../app/api/analyze/route';
 import { buildEpisode, readDraft, splitLine } from '../../lib/server/analyze';
 import type { Episode } from '../../lib/types';
 import { chat, post, standIn } from './helpers';
+import type { Seen } from './helpers';
 
 const script = `Characters:
 Ramu: a naughty boy
@@ -23,6 +24,9 @@ const good = {
 const texts = (e: Episode) => e.scenes.flatMap((s) => s.lines.map((l) => l.text));
 const copy = () => structuredClone(good);
 
+/** Calls that read the script. The check for feelings comes on top. */
+const reads = (seen: Seen[]) => seen.filter(({ path }) => path.endsWith('/chat/completions')).length;
+
 test('a script becomes an episode with ids, roles, voices and the author\'s words', async (t) => {
   const seen = await standIn(t, () => chat(good));
   const response = await POST(post({ script, language: 'te-IN' }));
@@ -33,13 +37,13 @@ test('a script becomes an episode with ids, roles, voices and the author\'s word
     ['c1', 'boy', 'charan_te_companion'], ['c2', 'grandmother', 'roopa_hi_narration'],
   ]);
   assert.deepEqual(episode.scenes[0].lines.map((l) => [l.id, l.characterId, l.effect]), [['l1', 'c1', 'wind'], ['l2', 'c2', undefined], ['l3', 'c1', undefined]]);
-  assert.equal(seen.length, 1);
+  assert.equal(reads(seen), 1);
   assert.equal(seen[0].path, '/v2/chat/completions');
   assert.equal(seen[0].json.model, 'sarvam-105b');
   assert.ok(!seen[0].json.messages[0].content.includes('Ramu'), 'the script stays out of the instructions');
 
   await POST(post({ script, language: 'te-IN' }));
-  assert.equal(seen.length, 1, 'the same script is not paid for twice');
+  assert.equal(reads(seen), 1, 'the same script is not paid for twice');
 });
 
 test('one retry after a bad reply, with the reason, then a plain error', async (t) => {
@@ -48,7 +52,7 @@ test('one retry after a bad reply, with the reason, then a plain error', async (
   assert.match(seen[1].json.messages[1].content, /earlier attempt/);
   const failed = await POST(post({ script: `${script} అవును.`, language: 'te-IN' }));
   assert.equal(failed.status, 502);
-  assert.equal(seen.length, 4);
+  assert.equal(reads(seen), 4);
 });
 
 test('a reply that loops until it is cut off still gives the whole script, once', async (t) => {
@@ -57,7 +61,7 @@ test('a reply that loops until it is cut off still gives the whole script, once'
   const response = await POST(post({ script, language: 'te-IN' }));
   assert.equal(response.status, 200);
   assert.deepEqual(texts((await response.json()) as Episode), ['అమ్మమ్మా, ఆ శబ్దం ఏమిటి?', 'అది గాలి రా! భయపడకు.', 'సరే.']);
-  assert.equal(seen.length, 1, 'nothing was missing, so there is no second try');
+  assert.equal(reads(seen), 1, 'nothing was missing, so there is no second try');
 });
 
 test('changed spelling is replaced by the author\'s, and invented lines are removed', () => {

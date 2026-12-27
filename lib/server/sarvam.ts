@@ -1,7 +1,7 @@
 // Every paid call to Sarvam goes through here: spending cap, cache, concurrency, timeouts and retries.
 import { buildRequest, estimateRupees } from '../sarvam.mjs';
 import { deliver } from '../directions';
-import type { Emotion, Language, Voice } from '../types';
+import type { Emotion, Language, SubtitleLanguage, Voice } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
 import { AppError } from './errors';
 import { shared } from './shared';
@@ -12,6 +12,9 @@ export const settings = { retries: 3, retryMs: 1000, maxWaitMs: 10_000, concurre
 const baseUrl = () => process.env.SARVAM_BASE_URL || 'https://api.sarvam.ai';
 const STT_RUPEES_PER_SECOND = 0.49 / 60;
 const PDF_RUPEES_PER_PAGE = 0.5;
+const DICTATE_RUPEES_PER_SECOND = 0.5 / 60;
+const TRANSLATE_RUPEES_PER_CHAR = 2 / 1000;
+const PRISM_RUPEES_PER_TOKEN = 4 / 1e6;
 const CHAT_MODELS = {
   'sarvam-105b': { input: 10 / 1e6, output: 25 / 1e6, reasoning: null },
   gemma4: { input: 35 / 1e6, output: 90 / 1e6, reasoning: 'none' }, // Through Sarvam's Token Factory.
@@ -157,6 +160,62 @@ export async function transcribe(wav: Buffer, seconds: number, language: Languag
     return { data: Buffer.from(transcript), rupees };
   });
   return data.toString();
+}
+
+/** Writes down a story told aloud with Dictate: finished sentences, without the ums and false starts. At most 30 seconds. */
+export async function dictate(wav: Buffer, seconds: number, language: Language, visitor: string): Promise<string> {
+  const rupees = seconds * DICTATE_RUPEES_PER_SECOND;
+  const data = await paid(cacheKey('dictate', language, wav), visitor, rupees, async () => {
+    const reply = await request({
+      path: '/v2/dictate',
+      json: false,
+      timeoutMs: 60_000,
+      refused: 'This recording could not be read. Try recording it again.',
+      body: () => {
+        const form = new FormData();
+        form.set('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'story.wav');
+        form.set('language_code', language === 'od-IN' ? 'or-IN' : language); // Dictate has its own code for Odia.
+        return form;
+      },
+    });
+    const text = field(reply, 'text');
+    if (typeof text !== 'string') throw unreadable();
+    return { data: Buffer.from(text), rupees };
+  });
+  return data.toString();
+}
+
+/** Translates up to 2,000 characters with Sarvam Translate, which also writes languages that have no voices yet. */
+export async function translateText(text: string, from: Language, to: SubtitleLanguage, visitor: string): Promise<string> {
+  const body = JSON.stringify({ input: text, source_language_code: from, target_language_code: to, model: 'sarvam-translate:v1' });
+  const rupees = countChars(text) * TRANSLATE_RUPEES_PER_CHAR;
+  const data = await paid(cacheKey('subtitle', body), visitor, rupees, async () => {
+    const translated = field(await request({ path: '/translate', body: () => body, json: true, timeoutMs: 30_000 }), 'translated_text');
+    if (typeof translated !== 'string' || !translated.trim()) throw unreadable();
+    return { data: Buffer.from(translated.trim()), rupees };
+  });
+  return data.toString();
+}
+
+export interface Choice { instructions: string; criteria: Record<string, string> }
+
+/** Asks Sarvam Prism to pick one option per question. It answers with a probability for each option, so unsure answers can be ignored. */
+export async function decide(state: string, questions: Record<string, Choice>, visitor: string): Promise<Record<string, { choice: string; probability: number }>> {
+  const typed = Object.fromEntries(Object.entries(questions).map(([id, question]) => [id, { type: 'choice', ...question }]));
+  const body = JSON.stringify({ model: 'sarvam-prism', state, questions: typed });
+  const estimate = countChars(body) * PRISM_RUPEES_PER_TOKEN;
+  const data = await paid(cacheKey('prism', body), visitor, estimate, async () => {
+    const reply = await request({ path: '/v2/systemone', body: () => body, json: true, timeoutMs: 60_000 });
+    const answers = field(reply, 'answers');
+    if (!answers || typeof answers !== 'object') throw unreadable();
+    const tokens = Number(field(field(reply, 'usage'), 'prompt_tokens') ?? field(field(reply, 'usage'), 'input_tokens'));
+    const picked = Object.fromEntries(Object.entries(answers).map(([id, answer]) => {
+      const choice = String(field(answer, 'choice') ?? '');
+      return [id, { choice, probability: Number(field(field(answer, 'probabilities'), choice)) || 0 }];
+    }));
+    return { data: Buffer.from(JSON.stringify(picked)), rupees: tokens > 0 ? tokens * PRISM_RUPEES_PER_TOKEN : estimate };
+  });
+  return JSON.parse(data.toString()) as Record<string, { choice: string; probability: number }>;
 }
 
 /** Asks a chat model for JSON in a fixed shape. The text can stop early if it reaches maxTokens. */

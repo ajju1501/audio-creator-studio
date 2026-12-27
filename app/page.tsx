@@ -12,7 +12,10 @@ const FILES = [
   ['Music only', 'The full score, the same length as the episode.'],
   ['Effects only', 'Wind, thunder and bells, already in place.'],
   ['A track for each character', 'In one ZIP, with subtitles for your video editor.'],
+  ['Subtitles in 23 languages', 'From Assamese to Urdu, timed to your episode.'],
 ];
+
+const WAVE = [22, 38, 64, 48, 80, 58, 34, 20, 46, 72, 92, 66, 40, 28, 54, 84, 70, 44, 24, 36, 62, 88, 74, 50, 30, 18, 42, 68, 56, 32, 48, 76, 60, 38, 26, 16];
 
 export default function Page() {
   return (
@@ -27,10 +30,10 @@ export default function Page() {
 
       <main>
         <section className="wide opening">
-          <h1>Paste a story.<br />Hear the whole cast.</h1>
+          <h1>Tell a story.<br />Hear the whole cast.</h1>
           <div>
-            <p className="lead">Turn a script into a full audio episode for your YouTube videos. Grandmother sounds like a grandmother, the boy sounds like a boy, and Indian music plays behind them.</p>
-            <div className="row"><Link className="button main" href="/studio">Launch studio</Link><a className="button" href="#how">How it works</a></div>
+            <p className="lead">Speak it, paste it or upload it, in any of 11 languages. Grandmother sounds like a grandmother, the boy sounds like a boy, and Indian music plays behind them. Then download it for your YouTube video.</p>
+            <div className="row"><Link className="button main" href="/studio">Launch studio</Link><Link className="button" href="/studio?start=tell"><Icon name="mic" /> Tell a story</Link></div>
           </div>
         </section>
 
@@ -38,12 +41,30 @@ export default function Page() {
 
         <Demo />
 
+        <section className="wide told" id="tell" aria-labelledby="told-title">
+          <div>
+            <h2 id="told-title">Your grandmother’s stories deserve a cast</h2>
+            <p className="lead">Many of our best stories were never written down. Record one, or bring a voice note from the family group. The studio writes it down, gives each character their own lines, and turns it into an episode your children can play again.</p>
+            <Link className="button main" href="/studio?start=tell"><Icon name="mic" /> Tell a story</Link>
+          </div>
+          <div className="told-shot">
+            <p className="note" aria-label="A voice note, 28 seconds"><Icon name="play" />
+              <span aria-hidden="true">{WAVE.map((height, i) => <i key={i} style={{ height: `${height}%` }} />)}</span><code>0:28</code></p>
+            <p className="heard" lang="te">ఒకరోజు రాత్రి రాజు పరిగెత్తుకుంటూ వచ్చి, అమ్మమ్మ అమ్మమ్మ, బావిలోంచి ఎవరో పిలుస్తున్నారు అని భయంగా అన్నాడు…</p>
+            <ul lang="te">
+              <li data-dye="7"><b lang="en">Narrator</b> ఒకరోజు రాత్రి రాజు పరిగెత్తుకుంటూ వచ్చి భయంగా అన్నాడు.</li>
+              <li data-dye="1"><b>రాజు</b> అమ్మమ్మ, అమ్మమ్మ! బావిలోంచి ఎవరో పిలుస్తున్నారు! <small lang="en">Scared</small></li>
+              <li data-dye="2"><b>ముసలమ్మ</b> ఒరేయ్, అది నీ గొంతేరా! బావి తిరిగి చెప్తోంది. <small lang="en">Happy</small></li>
+            </ul>
+          </div>
+        </section>
+
         <section className="wide how" id="how" aria-labelledby="how-title">
-          <h2 id="how-title">From script to episode in three steps</h2>
+          <h2 id="how-title">From story to episode in three steps</h2>
           <ol>
             <li>
-              <h3>Paste or upload your script</h3>
-              <p>Bring a story from ChatGPT, Claude or your own notes, as text, Word or PDF. Write each line as a name and what they say.</p>
+              <h3>Bring your story</h3>
+              <p>Tell it aloud, paste it, or upload text, Word or PDF. Plain stories are turned into dialogue. Notes to the editor are left out.</p>
               <div className="shot script-shot" aria-hidden="true">
                 <p data-dye="1"><b>Ramu</b> Then why did it leave the second one?</p>
                 <p data-dye="2"><b>Grandma</b> Come here, I’ll tell you the story of that tree.</p>
@@ -52,7 +73,7 @@ export default function Page() {
             </li>
             <li>
               <h3>Check the cast</h3>
-              <p>The studio finds each character and picks a voice. Change any voice, line or scene music before you make it.</p>
+              <p>The studio finds each character, picks a voice, and decides if a line is whispered, scared or happy. Change any voice, line or scene music before you make it.</p>
               <div className="shot cast-shot" aria-hidden="true">
                 <p data-dye="0"><b>Vasanti</b><span>Girl</span></p>
                 <p data-dye="1"><b>Ramu</b><span>Boy</span></p>
@@ -92,7 +113,7 @@ export default function Page() {
         </section>
 
         <section className="wide closing">
-          <h2>Your next story is one paste away.</h2>
+          <h2>Whose story will you keep?</h2>
           <Link className="button main" href="/studio">Launch studio</Link>
         </section>
       </main>

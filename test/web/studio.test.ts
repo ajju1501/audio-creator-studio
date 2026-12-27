@@ -18,6 +18,7 @@ function setup(speak: (request: SpeakRequest, signal?: AbortSignal) => Promise<A
       speak, understand: async ({ script }) => ({ script, leftOut: 0 }), analyze: async () => SAMPLES[0].episode,
       translate: async ({ episode, to }) => ({ ...episode, language: to }),
       check: async () => ({ ok: true, transcript: '', missing: [] }),
+      subtitles: async ({ lines, to }) => lines.map((line) => `${to}: ${line}`),
       samplePack: async () => { throw new Error('offline'); }, sampleClip: async () => clip(), ...api,
     },
     clips: {
@@ -29,7 +30,7 @@ function setup(speak: (request: SpeakRequest, signal?: AbortSignal) => Promise<A
         box.renders.push(episode.language);
         return { duration: 1, timeline: [], mix: silent, music: silent, effects: silent, voices: {} } as never;
       },
-      toMp3: async () => new Blob(), buildZip: async () => new Blob(),
+      toMp3: async () => new Blob(), buildZip: async () => new Blob(), toSrt: (timeline) => timeline.map(({ text }) => text).join('|'),
     }),
     player: { load() {}, reset() {}, playClip: async () => {}, stopClip() {}, unlock: () => ({}) as never },
     load: () => box.project, save: (project) => { box.project = project; return true; }, download() {},
@@ -168,4 +169,19 @@ test('a sample still opens when its ready-made files cannot be reached', async (
   assert.equal(clipOf(studio, 0), 'none');
   await studio.makeVoices();
   assert.equal(clipOf(studio, 0), 'current');
+});
+
+test('subtitles use the times of the mix and the words of the chosen language', async () => {
+  const files: [Blob, string][] = [];
+  const { studio, deps } = setup(async () => clip());
+  deps.download = (blob, name) => void files.push([blob, name]);
+  await studio.start();
+  studio.open(SAMPLES[0].episode, SAMPLES[0].script);
+  const timeline = [{ lineId: 'line-1', characterId: 'c1', start: 0, end: 1, text: 'one' }, { lineId: 'line-2', characterId: 'c1', start: 1, end: 2, text: 'two' }];
+  studio.state.renders['te-IN'] = { track: { timeline } } as never;
+  await studio.downloadSubtitles('te-IN');
+  await studio.downloadSubtitles('ur-IN');
+  assert.deepEqual(await Promise.all(files.map(([blob]) => blob.text())), ['one|two', 'ur-IN: one|ur-IN: two']);
+  assert.match(files[1][1], /subtitles \(Urdu\)\.srt$/);
+  assert.equal(studio.state.packing, null);
 });

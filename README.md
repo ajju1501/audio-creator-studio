@@ -2,29 +2,69 @@
 
 **Try it live: https://audio-creator-studio.vercel.app**
 
-Paste a story script, pick a language, and get a full-cast Indian audio episode: a fitting voice for every character, regional background music, sound effects, and files ready for your video editor.
+**Tell a story, hear the whole cast.** Speak it, paste it or upload it. Audio Creator Studio turns it into a full Indian audio episode, with a fitting voice for every character, regional background music, sound effects, and files ready for a YouTube video.
+
+[Open the studio](https://audio-creator-studio.vercel.app/studio) · [Tell a story aloud](https://audio-creator-studio.vercel.app/studio?start=tell) · [Hear a finished sample](https://audio-creator-studio.vercel.app/studio?story=anklet) · [Watch the demo film](https://drive.google.com/file/d/15SJ0FBEHnF8DodRTL83z8ohXR32_R8FW/view?usp=sharing)
+
+![The studio with a finished Telugu episode: voices, music and effects on a timeline](docs/studio.jpg)
 
 Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
 
+## Why
+
+Many of the best Indian stories were only ever told aloud, and small creators cannot pay a cast of actors in several languages. This app takes a story the way people already have it, such as a script, a PDF, or a grandmother's voice note, and gives it a cast.
+
 ## What it does
 
-1. **Reads your script.** It finds the characters, scenes and moods, and gives each character a voice: a girl, a boy, a grandmother, a narrator and so on.
-2. **Makes the voices.** Each voice is listened to again, and lines with wrong or missing words are pointed out.
-3. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
-4. **Makes other languages.** The same episode can be made in Telugu, Hindi, Tamil, English, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia.
-5. **Gives you files.** Download the final MP3, voices only, music only or effects only, or a ZIP with a track for each character and subtitles.
+1. **Takes your story in any form.** Tell it aloud, bring a voice note, paste text, or upload PDF, Word or text files. A told story becomes a script in which each character speaks for themselves.
+2. **Understands it before speaking.** It finds the characters, scenes and moods, leaves out notes to the editor, and decides which lines are whispered, scared or happy. You can change every choice.
+3. **Makes the voices.** A girl, a boy, a grandmother, a narrator and so on. Each voice is listened to again, and lines with wrong or missing words are pointed out.
+4. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
+5. **Makes other languages.** The same episode can be made in Telugu, Hindi, Tamil, English, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia.
+6. **Gives you files.** The final MP3, voices, music or effects only, a ZIP with a track for each character, and subtitles in 23 languages.
 
 Two sample stories play at once in four languages, without using any credits.
 
+| Tell a story aloud | Take every file you need |
+| --- | --- |
+| ![A microphone button with a choice of language, and a button to upload a voice note](docs/tell.jpg) | ![Downloads: final episode, voices, music, effects, ZIP and subtitles](docs/downloads.jpg) |
+
 ## How it uses Sarvam
 
-| Step | Sarvam service |
-| --- | --- |
-| Finding characters, scenes and moods | Sarvam 105B |
-| Character voices | Bulbul v4 Flash |
-| Listening back for wrong words | Saaras v4 |
-| Reading scripts from PDF files, including scans | Document AI |
-| Translating the whole story in context | Gemma 4, an open model on Sarvam's Token Factory |
+```mermaid
+flowchart LR
+  V[Voice or voice note] -->|Dictate| W[Words]
+  P[PDF or scan] -->|Document AI| W
+  T[Pasted text] --> W
+  W -->|Gemma 4| S[Clean script]
+  S -->|Sarvam 105B| C[Cast and scenes]
+  C -->|Sarvam Prism| F[A feeling for each line]
+  F -->|Bulbul v4| A[Voices]
+  A -->|Saaras v4| K[Checked voices]
+  K --> M[Mix with music and effects]
+  M --> D[MP3, ZIP]
+  M -->|Sarvam Translate| U[Subtitles]
+```
+
+| Step | Sarvam service | Code |
+| --- | --- | --- |
+| Writing down a story told aloud, without the "um"s | Dictate | [`app/api/dictate`](app/api/dictate/route.ts) |
+| Reading scripts from PDF files, including scans | Document AI | [`lib/server/pdf.ts`](lib/server/pdf.ts) |
+| Dividing a told story between its characters, and finding the spoken lines in a long document | Gemma 4 on Token Factory | [`lib/server/shape.ts`](lib/server/shape.ts), [`understand.ts`](lib/server/understand.ts) |
+| Finding characters, scenes and moods | Sarvam 105B | [`lib/server/analyze.ts`](lib/server/analyze.ts) |
+| Choosing how each line should sound | Sarvam Prism | [`lib/server/feelings.ts`](lib/server/feelings.ts) |
+| Character voices | Bulbul v4 Flash | [`lib/server/sarvam.ts`](lib/server/sarvam.ts) |
+| Listening back for wrong words | Saaras v4 | [`app/api/check`](app/api/check/route.ts) |
+| Translating the whole story in context | Gemma 4 on Token Factory | [`app/api/translate`](app/api/translate/route.ts) |
+| Subtitles, also in 12 languages that have no voices here | Sarvam Translate | [`lib/server/subtitles.ts`](lib/server/subtitles.ts) |
+
+Three choices we tested on real stories:
+
+- **Prism only acts when it is sure.** It gives each feeling a probability. Below 60% the line stays normal, because a wrong feeling sounds worse than none. The author's own directions always win, and the narrator does not act.
+- **The author's words are never rewritten.** When a script is read, the model only points to lines. The words are copied from the original, and words the model drops are put back.
+- **Subtitles are translated in numbered groups.** One line at a time, the name Raju became "the king". With its neighbours, it stays Raju.
+
+Machine translation still makes mistakes, so ask someone who speaks the language to read the subtitles before you publish.
 
 ## Run it
 
@@ -35,7 +75,7 @@ You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/ke
 3. `npm run build`
 4. `npm start`, then open http://localhost:3000. The home page shows what the app does; **Launch studio** opens the studio, where you can paste a script or upload up to three PDF, .docx or .txt files. A PDF can have up to 20 pages. The studio first reads the whole document: spoken lines are kept, notes and repeats are left out, and directions such as “frightened whisper” set how each line sounds. An episode holds up to 8,000 characters; a longer script, up to 60,000, is divided into parts at its scene breaks, and each character keeps the same voice in every part.
 
-Scripts, edits and voices are saved in your browser. The server keeps finished results for up to a day, so the same line is not paid for twice.
+Scripts, edits and voices are saved in your browser. The server keeps finished results for up to a day, so the same line is not paid for twice. A recording is sent to Sarvam to be written down; the server keeps only the words, not the sound. A told story can be up to five minutes long.
 
 ### Spending limits
 
@@ -43,7 +83,7 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ## Checks
 
-- `npm test` uses a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm test` runs 134 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
 - `npm run typecheck`
 
 ## Sample stories and voice test

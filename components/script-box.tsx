@@ -3,14 +3,16 @@ import { flushSync } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { languageCodes } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
+import { shape } from '../lib/client/api';
 import { MAX_FILES, readScripts } from '../lib/client/files';
 import { chatPrompt, count, suggestLanguage } from '../lib/client/words';
-import { needsReading } from '../lib/labels';
+import { needsReading, readLabel } from '../lib/labels';
 import { LONGEST_SCRIPT, splitScript } from '../lib/parts';
 import { SAMPLES } from '../lib/samples';
-import { LANGUAGES } from '../lib/types';
+import { LANGUAGES, LIMITS } from '../lib/types';
 import type { Language } from '../lib/types';
 import { Field, Icon, Problem, Spinner } from './bits';
+import { Tell } from './tell';
 import { studio } from './use-studio';
 import type { Question } from './use-studio';
 
@@ -26,6 +28,13 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   const [files, setFiles] = useState<string[]>([]); // Names of the files in the box.
   const [reading, setReading] = useState<{ stop: AbortController; what: string } | null>(null);
   const [copied, setCopied] = useState('');
+  const [telling, setTelling] = useState(false); // Speaking the story instead of writing it.
+  useEffect(() => { // The landing page links here with the microphone ready.
+    if (new URLSearchParams(location.search).get('start') !== 'tell') return;
+    history.replaceState(null, '', location.pathname);
+    setOpen(true);
+    setTelling(true);
+  }, []);
   const length = [...script.trim()].length;
   const over = length - LONGEST_SCRIPT;
   // Notes are taken out first, so the parts of a script are only known after it was read.
@@ -34,6 +43,8 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   const [picked, setPicked] = useState<number | null>(null); // The part to open next. Usually the one after the part on screen.
   const part = Math.min(picked ?? (hasEpisode && project.part ? project.part + 1 : 1), parts.length);
   const next = hasEpisode && project.part && project.part < parts.length ? project.part + 1 : null;
+  // A story in plain sentences, with nobody's name in front of their words.
+  const prose = length >= 120 && length <= LIMITS.scriptChars && !script.split('\n').some((line) => readLabel(line));
   const suggested = suggestLanguage(script, language);
   const busy = work?.kind === 'analyze';
   const locked = busy || Boolean(reading);
@@ -56,6 +67,7 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
     if (!chosen.length || locked) return;
     setFileError('');
     setOpen(true);
+    setTelling(false);
     if (inBox.length + chosen.length > MAX_FILES) {
       return setFileError(`One episode can use up to ${MAX_FILES} files. ${inBox.length ? `You can add ${MAX_FILES - inBox.length} more.` : 'Pick fewer files.'}`);
     }
@@ -82,7 +94,7 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   };
 
   const paste = () => {
-    flushSync(() => setOpen(true)); // The box must exist before it can take the cursor.
+    flushSync(() => { setOpen(true); setTelling(false); }); // The box must exist before it can take the cursor.
     box.current?.focus();
     box.current?.select(); // Pasting replaces the old text.
   };
@@ -104,6 +116,31 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
       title: 'Start a new episode?', action: 'Use this script', run,
       text: 'This replaces the episode on screen: its cast, your edits, every language and the voices made so far. Download what you want to keep first.',
     });
+  };
+
+  const fromTelling = (text: string, note: string) => {
+    const before = script;
+    studio.setScript(text);
+    setTelling(false);
+    setFiles([]);
+    setPicked(null);
+    setFileError('');
+    studio.notify(note, before.trim() ? { undo: () => { studio.setScript(before); studio.dismissNotice(); } } : {});
+  };
+
+  /** Gives a plain story a line for each speaker. */
+  const divide = async () => {
+    const stop = new AbortController();
+    setFileError('');
+    setReading({ stop, what: 'your story and giving each character their lines' });
+    try {
+      const text = await shape({ story: script.trim(), language }, stop.signal);
+      if (studio.getState().project.script === script) fromTelling(text, 'Each character now has their own lines. Read them before you go on.');
+    } catch (error) {
+      if (!stop.signal.aborted) setFileError(error instanceof Error ? error.message : 'Something went wrong. Try again.');
+    } finally {
+      setReading(null);
+    }
   };
 
   const copyPrompt = async () => {
@@ -135,22 +172,28 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
         {onNew && !unfolded && <button type="button" className="new-here" onClick={onNew}><Icon name="plus" /> New script</button>}
         {unfolded ? (
           <div className="row">
-            {upload}
-            {length > 0 && <button type="button" className="quiet" disabled={locked} onClick={() => { studio.setScript(''); setFiles([]); setPicked(null); setFileError(''); box.current?.focus(); }}>Clear</button>}
+            <div className="ways" role="group" aria-label="How to add your story">
+              <button type="button" aria-pressed={!telling} disabled={locked} onClick={() => setTelling(false)}><Icon name="text" /> Write</button>
+              <button type="button" aria-pressed={telling} disabled={locked} onClick={() => setTelling(true)}><Icon name="mic" /> Tell it aloud</button>
+            </div>
+            {!telling && upload}
+            {!telling && length > 0 && <button type="button" className="quiet" disabled={locked} onClick={() => { studio.setScript(''); setFiles([]); setPicked(null); setFileError(''); box.current?.focus(); }}>Clear</button>}
             {hasEpisode && !locked && <button type="button" className="quiet" onClick={() => { setOpen(false); setFileError(''); }}>Close</button>}
           </div>
         ) : (
           <div className="row">
             {next && <button type="button" className="next-part" disabled={Boolean(work)} onClick={() => find(next)}>Open part {next}</button>}
             <button type="button" onClick={paste}><Icon name="plus" /> Paste script</button>{upload}
+            <button type="button" onClick={() => { setOpen(true); setTelling(true); }}><Icon name="mic" /> Tell a story</button>
           </div>
         )}
       </div>
-      {unfolded && (
+      {unfolded && telling && <Tell language={language} onLanguage={(code) => studio.setScriptLanguage(code)} onScript={fromTelling} />}
+      {unfolded && !telling && (
         <>
           <textarea id="script" ref={box} className="script" lang={language} value={script} readOnly={locked} spellCheck={false}
             aria-describedby="script-count" aria-invalid={over > 0}
-            placeholder={'Paste your story here, or drop up to 3 files: PDF, Word or .txt.\n\nRamu: Grandma, what is that sound?\nGrandma: It is only the wind.'}
+            placeholder={'Write or paste your story here, or drop up to 3 files: PDF, Word or .txt.\n\nRamu: Grandma, what is that sound?\nGrandma: It is only the wind.'}
             onChange={(event) => { studio.setScript(event.target.value); setFileError(''); if (!event.target.value.trim()) setFiles([]); }}
             onPaste={() => requestAnimationFrame(() => matchLanguage(box.current?.value ?? ''))} />
           {reading && (
@@ -176,6 +219,12 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
                   {parts.map((text, i) => <option key={i} value={i + 1}>Part {i + 1} of {parts.length}: {[...text.split('\n')[0]].slice(0, 40).join('')}</option>)}
                 </select>
               </Field>
+            </div>
+          )}
+          {prose && !locked && (
+            <div className="prose">
+              <p>This is a story in plain sentences. It sounds best when each character speaks for themselves.</p>
+              <button type="button" onClick={() => void divide()}><Icon name="make" /> Turn it into dialogue</button>
             </div>
           )}
           <div className="script-go">
