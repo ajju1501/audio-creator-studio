@@ -39,7 +39,7 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ### Spending limits
 
-`DAILY_SPEND_CAP_RUPEES` (150) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. On the live site the totals are kept in a shared Redis database, so every server counts together. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` to do the same; without them the totals are kept in memory and start again when the server restarts.
+`DAILY_SPEND_CAP_RUPEES` (150) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. Addresses in `OWNER_NETWORKS` are only held to the daily total. On the live site the totals are kept in a shared Redis database, so every server counts together. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` to do the same; without them the totals are kept in memory and start again when the server restarts.
 
 ## Checks
 

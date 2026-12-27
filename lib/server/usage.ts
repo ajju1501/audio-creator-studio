@@ -81,11 +81,15 @@ export const visitorCap = () => rupeesFrom('VISITOR_DAILY_CAP_RUPEES', 25);
 
 const TOTAL = 'total';
 
+/** The owner's own networks have no visitor cap, so testing is not cut short. Everything still counts towards the daily total. */
+const isOwner = (visitor: string) =>
+  /[.:]/.test(visitor) && (process.env.OWNER_NETWORKS ?? '').split(',').some((network) => network.trim().toLowerCase() === visitor);
+
 /** Sets money aside before a paid call. Call the result with what it really cost (0 if it failed unbilled). */
 export async function reserveSpend(visitor: string, rupees: number) {
   const day = new Date().toISOString().slice(0, 10);
   const mine = `visitor:${visitor}`;
-  const over = await current.usage.reserve(day, [{ key: TOTAL, cap: dailyCap() }, { key: mine, cap: visitorCap() }], rupees);
+  const over = await current.usage.reserve(day, [{ key: TOTAL, cap: dailyCap() }, { key: mine, cap: isOwner(visitor) ? dailyCap() : visitorCap() }], rupees);
   if (over === TOTAL) throw new AppError(429, "Today's free voice budget is used up. Please come back tomorrow.");
   if (over) throw new AppError(429, 'You have used your share of today\'s free voice budget. Please come back tomorrow.');
   return (actual: number) => current.usage.adjust(day, [TOTAL, mine], actual - rupees);
