@@ -1,5 +1,5 @@
 // The only place in the browser that talks to the server.
-import type { AnalyzeRequest, CheckResult, Dictated, Episode, Language, ShapeRequest, SpeakRequest, SubtitlesRequest, TranslateRequest, UnderstandRequest, Understood } from '../types';
+import type { AnalyzeRequest, CheckResult, Dictated, DubProgress, DubRequest, Episode, Language, ShapeRequest, SpeakRequest, SubtitlesRequest, TranslateRequest, UnderstandRequest, Understood } from '../types';
 import type { Pack } from '../samples';
 import { isEpisode } from './project';
 
@@ -100,3 +100,20 @@ export async function subtitles(request: SubtitlesRequest, signal?: AbortSignal)
   if (!Array.isArray(body?.lines) || body.lines.length !== request.lines.length) throw new Error(UNEXPECTED);
   return body.lines as string[];
 }
+
+export async function startDub({ audio, ...rest }: DubRequest, signal?: AbortSignal): Promise<string> {
+  const form = new FormData();
+  form.set('audio', audio, 'clip.wav');
+  for (const [name, value] of Object.entries(rest)) form.set(name, value);
+  const body = (await (await send('/api/dub', { body: form, signal })).json().catch(() => null)) as { ticket?: unknown } | null;
+  if (typeof body?.ticket !== 'string') throw new Error(UNEXPECTED);
+  return body.ticket;
+}
+
+export async function dubStatus(ticket: string, signal?: AbortSignal): Promise<DubProgress> {
+  const body = (await (await send('/api/dub/status', asJson({ ticket }, signal))).json().catch(() => null)) as DubProgress | null;
+  if (typeof body?.ready !== 'boolean' || typeof body.progress !== 'number') throw new Error(UNEXPECTED);
+  return body;
+}
+
+export const dubResult = (ticket: string, kind: 'audio' | 'srt', signal?: AbortSignal) => send('/api/dub/result', asJson({ ticket, kind }, signal));

@@ -4,7 +4,7 @@
 
 **Tell a story, hear the whole cast.** Speak it, paste it or upload it. Audio Creator Studio turns it into a full Indian audio episode, with a fitting voice for every character, regional background music, sound effects, and files ready for a YouTube video.
 
-[Open the studio](https://audio-creator-studio.vercel.app/studio) · [Tell a story aloud](https://audio-creator-studio.vercel.app/studio?start=tell) · [Hear a finished sample](https://audio-creator-studio.vercel.app/studio?story=anklet) · [Watch the demo film](https://audio-creator-studio.vercel.app/video/welcome.mp4)
+[Open the studio](https://audio-creator-studio.vercel.app/studio) · [Tell a story aloud](https://audio-creator-studio.vercel.app/studio?start=tell) · [Hear a finished sample](https://audio-creator-studio.vercel.app/studio?story=anklet) · [Dub a video](https://audio-creator-studio.vercel.app/dub) · [Watch the demo film](https://audio-creator-studio.vercel.app/video/welcome.mp4)
 
 [![Watch the 52-second demo film: paper cut-outs of a microphone, a megaphone and headphones, with the words Welcome to Audio Creator Studio](public/video/welcome.jpg)](https://audio-creator-studio.vercel.app/video/welcome.mp4)
 
@@ -24,6 +24,7 @@ Many of the best Indian stories were only ever told aloud, and small creators ca
 4. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
 5. **Makes other languages.** The same episode can be made in Telugu, Hindi, Tamil, English, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia.
 6. **Gives you files.** The final MP3, voices, music or effects only, a ZIP with a track for each character, and subtitles in 23 languages.
+7. **Dubs a video.** Bring a short video and get it back speaking another language, with subtitles. The first 30 seconds are dubbed. Only the sound is sent: the new voice is put on your video in your own browser. The voices are ready-made, so nobody's voice is copied.
 
 Two sample stories play at once in four languages, without using any credits.
 
@@ -46,6 +47,7 @@ flowchart LR
   K --> M[Mix with music and effects]
   M --> D[MP3, ZIP]
   M -->|Sarvam Translate| U[Subtitles]
+  X[Your video] -->|Content Studio dubbing| Y[Dubbed video, subtitles]
 ```
 
 | Step | Sarvam service | Code |
@@ -59,6 +61,7 @@ flowchart LR
 | Listening back for wrong words | Saaras v4 | [`app/api/check`](app/api/check/route.ts) |
 | Translating the whole story in context | Gemma 4 on Token Factory | [`app/api/translate`](app/api/translate/route.ts) |
 | Subtitles, also in 12 languages that have no voices here | Sarvam Translate | [`lib/server/subtitles.ts`](lib/server/subtitles.ts) |
+| Dubbing a video into another language | Content Studio, through its Dubbing API | [`app/api/dub`](app/api/dub/route.ts), [`lib/server/sarvam.ts`](lib/server/sarvam.ts) |
 
 Three choices we tested on real stories:
 
@@ -81,11 +84,11 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ### Spending limits
 
-`DAILY_SPEND_CAP_RUPEES` (150) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. Addresses in `OWNER_NETWORKS` are only held to the daily total. On the live site the totals are kept in a shared Redis database, so every server counts together. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` to do the same; without them the totals are kept in memory and start again when the server restarts.
+`DAILY_SPEND_CAP_RUPEES` (150) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. Dubbing costs the most, so `DUB_DAILY_CAP_RUPEES` (60) limits how much of the daily total it may use. Addresses in `OWNER_NETWORKS` are only held to the daily total and the dubbing limit. On the live site the totals are kept in a shared Redis database, so every server counts together. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` to do the same; without them the totals are kept in memory and start again when the server restarts.
 
 ## Checks
 
-- `npm test` runs 137 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm test` runs 142 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
 - `npm run typecheck`
 
 ## Sample stories and voice test

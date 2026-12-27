@@ -38,6 +38,14 @@ export interface Episode { title: string; language: Language; characters: Charac
 
 export const LIMITS = { scriptChars: 8000, lineChars: 500, lines: 80, characters: 8 } as const;
 
+/** Dubbing a video. These are Sarvam's ready-made dubbing voices. */
+export const DUB_SECONDS = 30;
+export const DUB_VOICES = {
+  priya: 'Priya, cheerful woman', ishita: 'Ishita, clear woman', simran: 'Simran, mature woman',
+  dev: 'Dev, easy-going man', shubh: 'Shubh, confident man', rahul: 'Rahul, deep man',
+} as const;
+export type DubVoice = keyof typeof DUB_VOICES;
+
 // ---- HTTP API. Every failure is JSON: { error: string } in plain words, with a 4xx or 5xx status.
 /** POST /api/analyze -> Episode */
 export interface AnalyzeRequest { script: string; language: Language }
@@ -56,6 +64,10 @@ export interface SpeakRequest { text: string; language: Language; voice: Voice; 
 export interface TranslateRequest { episode: Episode; to: Language }
 /** POST /api/check, multipart: audio (wav), text, language -> CheckResult */
 export interface CheckResult { ok: boolean; transcript: string; missing: string[] }
+/** POST /api/dub, multipart: audio (wav, up to 30 seconds), from, to, voice -> a ticket for the two calls below */
+export interface DubRequest { audio: Blob; from: Language | 'auto'; to: Language; voice: DubVoice }
+/** POST /api/dub/status with { ticket } -> how far it is, from 0 to 100. POST /api/dub/result with { ticket, kind } -> the file */
+export interface DubProgress { ready: boolean; progress: number }
 
 // ---- Audio engine, browser only. Exported from lib/audio/index.ts.
 export interface MixOptions { voice: number; music: number; effects: number; gapSeconds: number } // levels 0 to 1

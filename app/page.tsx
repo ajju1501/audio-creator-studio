@@ -63,6 +63,15 @@ export default function Page() {
           </div>
         </section>
 
+        <section className="wide dub-promo" aria-labelledby="dub-title">
+          <Art name="tv" />
+          <div>
+            <h2 id="dub-title">Got a video? Make it speak Hindi</h2>
+            <p className="lead">Or Tamil, Bengali, Odia… Drop in a short video and get it back in another language, with subtitles. The picture never leaves your device.</p>
+            <Link className="button main" href="/dub"><Icon name="voice" /> Dub my video</Link>
+          </div>
+        </section>
+
         <section className="wide how" id="how" aria-labelledby="how-title">
           <h2 id="how-title">Three steps. That’s it.</h2>
           <ol>

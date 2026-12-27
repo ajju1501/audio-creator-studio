@@ -6,7 +6,7 @@ import { Player } from '../lib/client/player';
 import { clipStore, loadProject, saveProject } from '../lib/client/storage';
 import { Studio, firstState } from '../lib/client/studio';
 
-function download(file: Blob, name: string) {
+export function download(file: Blob, name: string) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = name;

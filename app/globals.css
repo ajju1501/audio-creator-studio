@@ -275,6 +275,8 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .spin > * { grid-area: 1 / 1; }
 .spin .burst { width: 100%; fill: var(--yellow); animation: turn 40s linear infinite; }
 .spin .art { width: 72%; animation: turn 3s steps(24) infinite; }
+.dub-spin > :not(.burst) { z-index: 1; }
+.dub-spin .art { animation: none; }
 .spin .strip { align-self: end; font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.5rem); background: var(--red); rotate: -5deg; }
 .steps { display: grid; gap: 1.5rem; }
 .steps h2 { color: #fff; font-size: clamp(2.5rem, 1.8rem + 3.4vw, 5rem); line-height: 1.08; }
@@ -292,6 +294,10 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .steps progress::-webkit-progress-bar { background: #fff; }
 .steps progress::-webkit-progress-value { background: var(--red); transition: width 0.3s; }
 .steps progress::-moz-progress-bar { background: var(--red); }
+.steps progress:indeterminate { background: linear-gradient(90deg, var(--red) 30%, #fff 0) 0 0 / 200% 100%; animation: slide 1.4s infinite alternate ease-in-out; }
+.steps progress:indeterminate::-webkit-progress-bar { background: none; }
+.steps progress:indeterminate::-moz-progress-bar { background: none; }
+@keyframes slide { from { background-position: 0 0; } to { background-position: 60% 0; } }
 .beat { display: none; align-items: center; gap: 4px; height: 2.25rem; }
 .beat i { width: 5px; height: 100%; border-radius: 3px; background: var(--ink); animation: bounce 0.9s infinite ease-in-out; }
 .beat i:nth-child(2n) { animation-delay: -0.35s; }
@@ -468,6 +474,28 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 @keyframes stick-title { from { translate: -0.7rem 0; rotate: -1.2deg; } } /* Sideways, so it never covers the text below. */
 @keyframes stick { from { translate: 0 3.5rem; rotate: var(--tilt, -3deg); scale: 1.06; } }
 
+/* Dub my video */
+.dub { padding-top: 1.75rem; }
+.dub h1 { font-weight: 400; font-size: clamp(3rem, 2rem + 5vw, 5.5rem); line-height: 1.1; }
+.dub > :is(.lead, .problem, .drop, .dub-desk) { margin-top: 1.25rem; }
+.drop { display: grid; justify-items: center; gap: 0.5rem; width: 100%; min-height: 20rem; padding: 1.5rem; border-width: 3px; border-radius: 22px; background: var(--pink); box-shadow: 7px 7px 0 var(--ink); }
+.drop:hover:not(:disabled), .drop[data-over] { background: #ffa5d3; }
+.drop .art { width: 11rem; rotate: -5deg; }
+.drop strong { font: 400 2.25rem/1.15 var(--head); text-transform: uppercase; }
+.drop span:not(.spinner) { font-weight: 650; line-height: 1.45; }
+.dub-desk { display: grid; gap: 1.75rem 2.5rem; align-items: start; }
+.dub-desk > * { min-width: 0; }
+.screen { display: grid; gap: 1rem; }
+.screen video { display: block; justify-self: center; max-width: 100%; max-height: min(60dvh, 40rem); border: 3px solid var(--ink); border-radius: 22px; background: var(--ink); box-shadow: 7px 7px 0 var(--blue); }
+.screen audio { width: 100%; }
+.dub-side { display: grid; gap: 1.5rem; }
+.dub-side section { display: grid; gap: 0.875rem; padding: 1.25rem; border: 3px solid var(--ink); border-radius: 22px; background: var(--card); box-shadow: 5px 5px 0 var(--ink); }
+.dub-side .dub-files { background: var(--green); }
+.dub-files .hint { color: var(--ink); }
+.dub-promo { display: grid; gap: 1.5rem; justify-items: center; }
+.dub-promo .art { width: 14rem; rotate: -5deg; }
+.dub-promo .button { margin-top: 1.25rem; }
+
 dialog { max-width: min(28rem, calc(100vw - 2rem)); padding: 1.5rem; border: 3px solid var(--ink); border-radius: 22px; color: inherit; background: var(--card); box-shadow: 8px 8px 0 var(--ink); }
 dialog[open] { display: grid; gap: 0.875rem; }
 dialog::backdrop { background: rgb(18 18 18 / 0.6); }
@@ -506,6 +534,9 @@ dialog::backdrop { background: rgb(18 18 18 / 0.6); }
   .closing .art { display: block; position: absolute; right: 4rem; bottom: -1rem; width: 12rem; rotate: 8deg; }
 }
 @media (min-width: 64rem) {
+  .dub-desk { grid-template-columns: minmax(0, 1fr) 22rem; }
+  .dub-promo { grid-template-columns: 22rem minmax(0, 1fr); gap: 4rem; }
+  .dub-promo .art { width: 20rem; }
   .landing .top nav { display: flex; }
   .demo-box { padding: 1.75rem; }
   .demo .tabs { margin-left: auto; }

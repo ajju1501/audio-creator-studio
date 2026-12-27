@@ -1,7 +1,7 @@
 // Every paid call to Sarvam goes through here: spending cap, cache, concurrency, timeouts and retries.
 import { buildRequest, estimateRupees } from '../sarvam.mjs';
 import { deliver } from '../directions';
-import type { Emotion, Language, SubtitleLanguage, Voice } from '../types';
+import type { DubProgress, DubVoice, Emotion, Language, SubtitleLanguage, Voice } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
 import { AppError } from './errors';
 import { shared } from './shared';
@@ -95,13 +95,14 @@ async function paid(
   estimate: number,
   work: () => Promise<{ data: Buffer; rupees: number }>,
   keep = true,
+  dubbing = false,
 ): Promise<Buffer> {
   const cached = keep ? await readCache(key) : null;
   if (cached) return cached;
   const running = inFlight.get(key);
   if (running) return running;
   const job = (async () => {
-    const settle = await reserveSpend(visitor, estimate);
+    const settle = await reserveSpend(visitor, estimate, dubbing);
     try {
       const { data, rupees } = await withSlot(work);
       await settle(rupees);
@@ -299,4 +300,67 @@ export async function readPdfBlocks(pdf: Buffer, pages: number, visitor: string)
     }
   });
   return JSON.parse(data.toString()) as Block[];
+}
+
+// ---- Dubbing, the service behind Sarvam's Content Studio
+const DUB_RUPEES_PER_SECOND = 40 / 60;
+const DUB_PATH = '/dubbing/jobs';
+const dubCode = (language: Language) => (language === 'od-IN' ? 'or-IN' : language); // Dubbing has its own code for Odia.
+const jobIdOf = (value: unknown) => (typeof value === 'string' && /^[\w-]{1,100}$/.test(value) ? value : null);
+
+export interface DubOrder { from: Language | 'auto'; to: Language; voice: DubVoice }
+
+/** Starts dubbing and returns the job's id. The money is set aside by the measured length, never by what the visitor says. */
+export async function startDub(wav: Buffer, seconds: number, { from, to, voice }: DubOrder, visitor: string): Promise<string> {
+  const rupees = Math.ceil(seconds) * DUB_RUPEES_PER_SECOND;
+  const id = await paid(cacheKey('dub', wav, from, to, voice), visitor, rupees, async () => {
+    const order = JSON.stringify({
+      src_lang: from === 'auto' ? from : dubCode(from), target_langs: [dubCode(to)], export_options: ['audio', 'srt'],
+      voice_cloning: false, voice_id: voice, num_speakers: 1, // Never a copy of the speaker's own voice.
+      editor_flow: false, job_name: 'clip',
+    });
+    const data = field(await request({ path: DUB_PATH, body: () => order, json: true, timeoutMs: 30_000, refused: 'This clip could not be dubbed. Try another language or voice.' }), 'data');
+    const job = jobIdOf(field(data, 'job_id'));
+    const address = field(data, 'upload_url');
+    if (!job || typeof address !== 'string') throw new AppError(502, 'The dubbing service sent an answer we could not read. Please try again.');
+    const sent = await fetch(address, { // A signed address for this one file. Our key must not go there.
+      method: 'PUT', headers: { 'content-type': 'audio/wav', 'x-ms-blob-type': 'BlockBlob' }, body: new Uint8Array(wav), signal: AbortSignal.timeout(60_000), redirect: 'error',
+    }).catch(() => null);
+    await sent?.body?.cancel();
+    if (!sent?.ok) throw new AppError(502, 'The sound could not be sent for dubbing. Please try again.'); // Not started, so not billed.
+    try {
+      await request({ path: `${DUB_PATH}/${job}/start`, body: () => '{}', json: true, timeoutMs: 30_000 });
+    } catch (error) {
+      if (error instanceof AppError && error.status !== 502 && !(error instanceof MaybeBilled)) throw new MaybeBilled(error.status, error.message, error.retryAfter); // It may have started.
+      throw error;
+    }
+    return { data: Buffer.from(job), rupees };
+  }, true, true);
+  return id.toString();
+}
+
+const exportsOf = async (job: string) => {
+  const list = field(field(await request({ path: `${DUB_PATH}/${job}/export-status?limit=20`, json: false, timeoutMs: 15_000 }), 'data'), 'exports');
+  return (Array.isArray(list) ? list : []) as unknown[];
+};
+
+export async function dubStatus(job: string): Promise<DubProgress> {
+  const data = field(await request({ path: `${DUB_PATH}/${job}/live-status`, json: false, timeoutMs: 15_000 }), 'data');
+  const status = field(data, 'status');
+  if (status === 'failed' || status === 'deleted') throw new AppError(422, 'This clip could not be dubbed. It works best when one person speaks clearly.');
+  const progress = Math.max(0, Math.min(100, Number(field(data, 'progress')) || 0));
+  if (status !== 'completed' && status !== 'partial_failure') return { ready: false, progress };
+  const audio = (await exportsOf(job)).filter((item) => field(item, 'export_type') === 'audio').map((item) => field(item, 'status'));
+  if (audio.includes('failed') && !audio.includes('completed')) throw new AppError(422, 'The dubbed sound could not be made. Please try another voice.');
+  return { ready: audio.includes('completed'), progress };
+}
+
+/** The finished sound or subtitles, passed on as it arrives because hosts limit the size of a reply that is sent whole. */
+export async function dubResult(job: string, kind: 'audio' | 'srt'): Promise<ReadableStream<Uint8Array>> {
+  const done = (await exportsOf(job)).find((item) => field(item, 'export_type') === kind && field(item, 'status') === 'completed');
+  const address = field(done, 'download_url');
+  if (typeof address !== 'string') throw new AppError(404, kind === 'srt' ? 'The subtitles are not ready yet. Try again in a moment.' : 'The dubbed sound is not ready yet. Try again in a moment.');
+  const file = await fetch(address, { signal: AbortSignal.timeout(60_000) }).catch(() => null);
+  if (!file?.ok || !file.body) throw new AppError(502, 'The dubbed file could not be fetched. Please try again.');
+  return file.body;
 }

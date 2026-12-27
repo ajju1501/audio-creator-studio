@@ -60,10 +60,10 @@ function chooseStore(): UsageStore {
 const current = shared<{ usage: UsageStore }>('usage', () => ({ usage: chooseStore() }));
 export const setUsageStore = (store: UsageStore) => void (current.usage = store);
 
-export type Route = 'analyze' | 'speak' | 'translate' | 'check' | 'pdf' | 'understand' | 'dictate' | 'shape' | 'subtitles';
+export type Route = 'analyze' | 'speak' | 'translate' | 'check' | 'pdf' | 'understand' | 'dictate' | 'shape' | 'subtitles' | 'dub' | 'dub-status' | 'dub-result';
 const WINDOW_MS = 10 * 60_000;
 // An episode has up to 80 lines, so the per-line routes allow a few episodes' worth.
-const REQUESTS: Record<Route, number> = { analyze: 10, translate: 10, speak: 300, check: 300, pdf: 12, understand: 10, dictate: 60, shape: 10, subtitles: 15 };
+const REQUESTS: Record<Route, number> = { analyze: 10, translate: 10, speak: 300, check: 300, pdf: 12, understand: 10, dictate: 60, shape: 10, subtitles: 15, dub: 6, 'dub-status': 400, 'dub-result': 30 };
 
 export async function limitRequests(visitor: string, route: Route) {
   const wait = await current.usage.hit(`${route}:${visitor}`, REQUESTS[route], WINDOW_MS);
@@ -77,20 +77,26 @@ function rupeesFrom(name: string, fallback: number) {
   return Number.isFinite(value) && value >= 0 ? value : fallback; // A typo must not remove the cap.
 }
 export const dailyCap = () => rupeesFrom('DAILY_SPEND_CAP_RUPEES', 150);
+/** Dubbing costs far more than voices, so it has its own share of the daily total and can never use up all of it. */
+export const dubCap = () => rupeesFrom('DUB_DAILY_CAP_RUPEES', 60);
 export const visitorCap = () => rupeesFrom('VISITOR_DAILY_CAP_RUPEES', 25);
 
 const TOTAL = 'total';
+const DUBS = 'dubs';
 
 /** The owner's own networks have no visitor cap, so testing is not cut short. Everything still counts towards the daily total. */
 const isOwner = (visitor: string) =>
   /[.:]/.test(visitor) && (process.env.OWNER_NETWORKS ?? '').split(',').some((network) => network.trim().toLowerCase() === visitor);
 
 /** Sets money aside before a paid call. Call the result with what it really cost (0 if it failed unbilled). */
-export async function reserveSpend(visitor: string, rupees: number) {
+export async function reserveSpend(visitor: string, rupees: number, dubbing = false) {
   const day = new Date().toISOString().slice(0, 10);
   const mine = `visitor:${visitor}`;
-  const over = await current.usage.reserve(day, [{ key: TOTAL, cap: dailyCap() }, { key: mine, cap: isOwner(visitor) ? dailyCap() : visitorCap() }], rupees);
+  const costs = [{ key: TOTAL, cap: dailyCap() }, { key: mine, cap: isOwner(visitor) ? dailyCap() : visitorCap() }];
+  if (dubbing) costs.push({ key: DUBS, cap: dubCap() });
+  const over = await current.usage.reserve(day, costs, rupees);
   if (over === TOTAL) throw new AppError(429, "Today's free voice budget is used up. Please come back tomorrow.");
+  if (over === DUBS) throw new AppError(429, "Today's free dubbing is used up. Please come back tomorrow. You can still make audio episodes in the studio.");
   if (over) throw new AppError(429, 'You have used your share of today\'s free voice budget. Please come back tomorrow.');
-  return (actual: number) => current.usage.adjust(day, [TOTAL, mine], actual - rupees);
+  return (actual: number) => current.usage.adjust(day, costs.map(({ key }) => key), actual - rupees);
 }
