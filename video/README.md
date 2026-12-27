@@ -1,6 +1,6 @@
-# The landing page film
+# The first demo film
 
-A 41-second shadow-puppet film, drawn in SVG and moved by code. Every voice, tune and sound effect in it was made by Audio Creator Studio.
+A 41-second shadow-puppet film that was on the landing page until December 27, 2026, drawn in SVG and moved by code. Every voice, tune and sound effect in it was made by Audio Creator Studio.
 
 - `index.html`, `assets/film.css`: the scenes
 - `assets/art.js`: the puppets, the tree and the anklet

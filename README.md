@@ -4,7 +4,9 @@
 
 **Tell a story, hear the whole cast.** Speak it, paste it or upload it. Audio Creator Studio turns it into a full Indian audio episode, with a fitting voice for every character, regional background music, sound effects, and files ready for a YouTube video.
 
-[Open the studio](https://audio-creator-studio.vercel.app/studio) · [Tell a story aloud](https://audio-creator-studio.vercel.app/studio?start=tell) · [Hear a finished sample](https://audio-creator-studio.vercel.app/studio?story=anklet) · [Watch the demo film](https://drive.google.com/file/d/15SJ0FBEHnF8DodRTL83z8ohXR32_R8FW/view?usp=sharing)
+[Open the studio](https://audio-creator-studio.vercel.app/studio) · [Tell a story aloud](https://audio-creator-studio.vercel.app/studio?start=tell) · [Hear a finished sample](https://audio-creator-studio.vercel.app/studio?story=anklet) · [Watch the demo film](https://audio-creator-studio.vercel.app/video/welcome.mp4)
+
+[![Watch the 52-second demo film: paper cut-outs of a microphone, a megaphone and headphones, with the words Welcome to Audio Creator Studio](public/video/welcome.jpg)](https://audio-creator-studio.vercel.app/video/welcome.mp4)
 
 ![The studio with a finished Telugu episode: voices, music and effects on a timeline](docs/studio.jpg)
 
