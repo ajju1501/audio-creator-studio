@@ -17,7 +17,7 @@ import { studio } from './use-studio';
 import type { Question } from './use-studio';
 
 export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question: Question) => void; onNew?: () => void }) {
-  const { project, work, workError } = state;
+  const { project, ready, work, workError } = state;
   const { script, scriptLanguage: language } = project;
   const hasEpisode = Boolean(project.source);
   const picker = useRef<HTMLInputElement>(null);
@@ -30,11 +30,11 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   const [copied, setCopied] = useState('');
   const [telling, setTelling] = useState(false); // Speaking the story instead of writing it.
   useEffect(() => { // The landing page links here with the microphone ready.
-    if (new URLSearchParams(location.search).get('start') !== 'tell') return;
+    if (!ready || new URLSearchParams(location.search).get('start') !== 'tell') return; // Saved work moves this box when it loads.
     history.replaceState(null, '', location.pathname);
     setOpen(true);
     setTelling(true);
-  }, []);
+  }, [ready]);
   const length = [...script.trim()].length;
   const over = length - LONGEST_SCRIPT;
   // Notes are taken out first, so the parts of a script are only known after it was read.
