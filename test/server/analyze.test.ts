@@ -171,7 +171,7 @@ test('bad requests are refused before anything is paid for', async (t) => {
   const seen = await standIn(t, () => chat(good));
   const cases: [unknown, number][] = [
     [{ script: '', language: 'te-IN' }, 400], [{ script, language: 'fr-FR' }, 400], [{ script, language: 'toString' }, 400],
-    [[], 400], [{ script: 'a'.repeat(6001), language: 'te-IN' }, 413], [{ script: '(music) ...', language: 'te-IN' }, 422],
+    [[], 400], [{ script: 'a'.repeat(8001), language: 'te-IN' }, 413], [{ script: '(music) ...', language: 'te-IN' }, 422],
   ];
   for (const [body, status] of cases) {
     const response = await POST(post(body));

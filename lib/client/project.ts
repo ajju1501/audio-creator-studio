@@ -1,6 +1,6 @@
 // Pure project logic: what is saved, which clips are current, and every edit. No browser APIs here.
 import { castVoices, person } from '../casting';
-import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../types';
+import { EFFECTS, EMOTIONS, LANGUAGES, LIMITS, MOODS } from '../types';
 import type { Character, CheckResult, Episode, Language, Line, MixOptions, Role, Scene, TimedLine, Voice } from '../types';
 
 /** A clip is stored under everything that changes its sound, so undoing an edit brings the old clip back for free. */
@@ -50,8 +50,8 @@ export const isLanguage = (value: unknown): value is Language => typeof value ==
 
 export type ClipState = 'none' | 'empty' | 'current' | 'outdated';
 
-const baseKey = (language: Language, text: string, voice: Voice): ClipKey =>
-  JSON.stringify([language, text.trim(), voice.speaker, voice.pace, voice.pitch]); // The aged effect is added later, in the browser.
+const baseKey = (language: Language, { text, emotion }: Line, voice: Voice): ClipKey =>
+  JSON.stringify([language, text.trim(), voice.speaker, voice.pace, voice.pitch, ...(emotion ? [emotion] : [])]); // The aged effect is added later, in the browser.
 
 const takeKey = (base: ClipKey, take: number): ClipKey => (take ? `${base}#${take}` : base);
 
@@ -62,7 +62,7 @@ export function voiceOf(episode: Episode, line: Line): Voice | undefined {
 export function clipKey(project: Project, episode: Episode, line: Line, extraTakes = 0): ClipKey | null {
   const voice = voiceOf(episode, line);
   if (!voice || !line.text.trim()) return null;
-  const base = baseKey(episode.language, line.text, voice);
+  const base = baseKey(episode.language, line, voice);
   return takeKey(base, (project.takes[base] ?? 0) + extraTakes);
 }
 
@@ -74,7 +74,7 @@ export function addReady(project: Project, episode: Episode, checks: Record<stri
   for (const line of linesOf(episode)) {
     const voice = voiceOf(episode, line);
     if (!voice || !checks[line.id]) continue;
-    const key = baseKey(language, line.text, voice);
+    const key = baseKey(language, line, voice);
     made[line.id] = key;
     known[key] = checks[line.id];
   }
@@ -89,13 +89,13 @@ export function addReady(project: Project, episode: Episode, checks: Record<stri
 export function addTake(project: Project, episode: Episode, line: Line): Project {
   const voice = voiceOf(episode, line);
   if (!voice) return project;
-  const base = baseKey(episode.language, line.text, voice);
+  const base = baseKey(episode.language, line, voice);
   return { ...project, takes: { ...project.takes, [base]: (project.takes[base] ?? 0) + 1 } };
 }
 
 export function takeNumber(project: Project, episode: Episode, line: Line): number {
   const voice = voiceOf(episode, line);
-  return voice ? project.takes[baseKey(episode.language, line.text, voice)] ?? 0 : 0;
+  return voice ? project.takes[baseKey(episode.language, line, voice)] ?? 0 : 0;
 }
 
 export function clipState(project: Project, version: Version, line: Line, have: ReadonlySet<ClipKey>): ClipState {
@@ -314,7 +314,8 @@ export function isEpisode(value: unknown): value is Episode {
   return value.scenes.every((scene) => isRecord(scene) && isText(scene.id) && isText(scene.title)
     && MOODS.includes(scene.mood as never) && Array.isArray(scene.lines)
     && scene.lines.every((line) => isRecord(line) && isText(line.id) && isText(line.text) && isText(line.characterId)
-      && people.has(line.characterId) && (line.effect == null || EFFECTS.includes(line.effect as never))));
+      && people.has(line.characterId) && (line.effect == null || EFFECTS.includes(line.effect as never))
+      && (line.emotion == null || EMOTIONS.includes(line.emotion as never))));
 }
 
 /** Reads saved work. Anything unreadable gives null instead of a broken page. */

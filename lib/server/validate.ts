@@ -1,11 +1,12 @@
 // Checks everything a visitor sends before it can cost money.
-import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../types';
-import type { Character, Episode, Language, Line, Role, Scene, Voice } from '../types';
+import { TONES } from '../directions';
+import { EFFECTS, EMOTIONS, LANGUAGES, LIMITS, MOODS } from '../types';
+import type { Character, Emotion, Episode, Language, Line, Role, Scene, Voice } from '../types';
 import { ROLES } from './analyze';
 import { AppError } from './errors';
 import { countChars } from './sarvam';
 import { SPEAKERS } from './speakers';
-import { wordsOf } from './words';
+import { wordsOf } from '../words';
 
 type Fields = Record<string, unknown>;
 const bad = (message: string) => new AppError(400, message);
@@ -43,6 +44,12 @@ export function asVoice(value: unknown): Voice {
   };
 }
 
+export function asEmotion(value: unknown): Emotion | undefined {
+  const emotion = EMOTIONS.find((e) => e === value);
+  if (value !== undefined && value !== null && !emotion) throw bad('A line has an unknown emotion.');
+  return emotion;
+}
+
 export function asEpisode(value: unknown): Episode {
   const episode = asObject(value, 'episode');
   const ids = new Set<string>();
@@ -64,7 +71,8 @@ export function asEpisode(value: unknown): Episode {
   const characters = array(episode.characters, 'characters', LIMITS.characters).map((item): Character => {
     const c = asObject(item, 'character');
     if (!ROLES.includes(c.role as Role)) throw bad('A character has an unknown role.');
-    return { id: newId(c.id), name: short(c.name, 'character name'), role: c.role as Role, voice: asVoice(c.voice) };
+    const tones = TONES.filter((tone) => Array.isArray(c.tones) && c.tones.includes(tone));
+    return { id: newId(c.id), name: short(c.name, 'character name'), role: c.role as Role, voice: asVoice(c.voice), ...(tones.length ? { tones } : {}) };
   });
   const people = new Set(characters.map((c) => c.id));
 
@@ -80,7 +88,8 @@ export function asEpisode(value: unknown): Episode {
       if (typeof l.characterId !== 'string' || !people.has(l.characterId)) throw bad('A line belongs to a character who is not in the episode.');
       const effect = EFFECTS.find((e) => e === l.effect);
       if (l.effect !== undefined && l.effect !== null && !effect) throw bad('A line has an unknown sound effect.');
-      return { id: newId(l.id), characterId: l.characterId, text: asText(l.text, 'line', LIMITS.lineChars), ...(effect ? { effect } : {}) };
+      const emotion = asEmotion(l.emotion);
+      return { id: newId(l.id), characterId: l.characterId, text: asText(l.text, 'line', LIMITS.lineChars), ...(effect ? { effect } : {}), ...(emotion ? { emotion } : {}) };
     });
     return { id: newId(s.id), title: short(s.title, 'scene title'), mood, lines };
   });

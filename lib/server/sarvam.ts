@@ -1,6 +1,7 @@
 // Every paid call to Sarvam goes through here: spending cap, cache, concurrency, timeouts and retries.
 import { buildRequest, estimateRupees } from '../sarvam.mjs';
-import type { Language, Voice } from '../types';
+import { deliver } from '../directions';
+import type { Emotion, Language, Voice } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
 import { AppError } from './errors';
 import { shared } from './shared';
@@ -121,8 +122,8 @@ const field = (value: unknown, name: string) =>
 const unreadable = () => new MaybeBilled(502, 'The voice service sent an answer we could not read. Please try again.');
 
 // ---- The services
-export async function synthesize(text: string, language: Language, voice: Voice, visitor: string, take = 0): Promise<Buffer> {
-  const payload = buildRequest({ text, language, speaker: voice.speaker, pace: voice.pace, pitch: voice.pitch });
+export async function synthesize(text: string, language: Language, voice: Voice, visitor: string, take = 0, emotion?: Emotion): Promise<Buffer> {
+  const payload = buildRequest({ text, language, speaker: voice.speaker, ...deliver(voice, emotion) });
   // Only text with numbers needs Sarvam's number reading; other lines sound exactly as in the voice test.
   const body = JSON.stringify(/\p{Nd}/u.test(text) ? { ...payload, enable_preprocessing: true } : payload);
   const rupees = estimateRupees(countChars(text));

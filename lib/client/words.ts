@@ -1,5 +1,5 @@
 // Names, labels and small text helpers for the screens.
-import type { Effect, Language, Mood, Role } from '../types';
+import type { Effect, Emotion, Language, Mood, Role } from '../types';
 
 export const NATIVE: Record<Language, string> = {
   'te-IN': 'తెలుగు', 'hi-IN': 'हिन्दी', 'ta-IN': 'தமிழ்', 'en-IN': 'English', 'kn-IN': 'ಕನ್ನಡ', 'ml-IN': 'മലയാളം',
@@ -13,6 +13,10 @@ export const MOOD_NAMES: Record<Mood, string> = {
 };
 export const EFFECT_NAMES: Record<Effect, string> = {
   wind: 'Wind', thunder: 'Thunder', bell: 'Bell', conch: 'Conch', heartbeat: 'Heartbeat', whoosh: 'Whoosh', pop: 'Pop',
+};
+
+export const EMOTION_NAMES: Record<Emotion, string> = {
+  whisper: 'Whisper', soft: 'Soft', sad: 'Sad', scared: 'Scared', angry: 'Angry', excited: 'Excited', happy: 'Happy', serious: 'Serious',
 };
 
 export const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;

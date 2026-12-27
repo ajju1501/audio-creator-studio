@@ -4,9 +4,9 @@ import { clipKey, clipState, linesOf, setLine, setScene } from '../lib/client/pr
 import type { Version } from '../lib/client/project';
 import { lineRef } from '../lib/client/studio';
 import type { State } from '../lib/client/studio';
-import { EFFECT_NAMES, MOOD_NAMES } from '../lib/client/words';
-import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../lib/types';
-import type { Effect, Line, Mood, Scene } from '../lib/types';
+import { EFFECT_NAMES, EMOTION_NAMES, MOOD_NAMES } from '../lib/client/words';
+import { EFFECTS, EMOTIONS, LANGUAGES, LIMITS, MOODS } from '../lib/types';
+import type { Effect, Emotion, Line, Mood, Scene } from '../lib/types';
 import { Field, GrowingText, Icon, Spinner } from './bits';
 import { useTiming } from './listen';
 import { studio, usePlayer } from './use-studio';
@@ -59,6 +59,11 @@ function Row({ state, version, scene, line, number, original, onAdd, canAdd }: R
           aria-label={status?.busy === 'playing' ? `Stop ${label}` : `Hear ${label}`}>
           {status?.busy === 'making' ? <Spinner /> : <Icon name={status?.busy === 'playing' ? 'stop' : 'play'} />}{status?.busy === 'playing' ? 'Stop' : 'Hear'}
         </button>
+        <select value={line.emotion ?? ''} aria-label={`How to say ${label}`} title="How to say it"
+          onChange={(event) => studio.edit(setLine(line.id, { emotion: (event.target.value || undefined) as Emotion | undefined }))}>
+          <option value="">Normal</option>
+          {EMOTIONS.map((emotion) => <option key={emotion} value={emotion}>{EMOTION_NAMES[emotion]}</option>)}
+        </select>
         <select value={line.effect ?? ''} aria-label={`Sound effect for ${label}`}
           onChange={(event) => studio.edit(setLine(line.id, { effect: (event.target.value || undefined) as Effect | undefined }))}>
           <option value="">No effect</option>
@@ -96,7 +101,7 @@ export function Scenes({ state, version }: { state: State; version: Version }) {
   return (
     <section id="lines" aria-labelledby="lines-title">
       <div className="section-top">
-        <div><h2 id="lines-title">Script</h2><p className="hint">Change any words, speaker or effect. Only the lines you change need a new voice.</p></div>
+        <div><h2 id="lines-title">Script</h2><p className="hint">Change any words, speaker, feeling or effect. Only the lines you change need a new voice.</p></div>
       </div>
       {originals && !version.voiced && (
         <p className="review">Read the {LANGUAGES[episode.language]} text and fix anything that sounds wrong. The original is under each line. No voices have been made yet.</p>

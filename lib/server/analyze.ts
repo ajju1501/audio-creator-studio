@@ -2,13 +2,16 @@
 // the words themselves are always checked against, and copied from, the author's script.
 import { randomBytes } from 'node:crypto';
 import { castVoices } from '../casting';
+import { VOICES_HEADING } from '../labels';
+import { TONES, feelingIn, withTone } from '../directions';
+import type { Tone } from '../directions';
 import { HEADING } from '../parts';
 import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../types';
-import type { Effect, Episode, Language, Mood, Role, Scene } from '../types';
+import type { Effect, Emotion, Episode, Language, Mood, Role, Scene } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
 import { AppError } from './errors';
 import { askForJson, countChars } from './sarvam';
-import { similarity, wordKey, wordsOf, type Word } from './words';
+import { similarity, wordKey, wordsOf, type Word } from '../words';
 
 export const ROLES: readonly Role[] = ['girl', 'boy', 'woman', 'man', 'grandmother', 'grandfather', 'narrator'];
 
@@ -16,7 +19,7 @@ export const ROLES: readonly Role[] = ['girl', 'boy', 'woman', 'man', 'grandmoth
 const LINE_TARGET = 320;
 // Room for the longest honest reply. Without this a reply stuck in a loop runs, and bills, up to a far higher limit.
 export const maxTokensFor = (script: string) => 1000 + countChars(script);
-const CACHE_VERSION = '3'; // Raise this when the prompt or the checks change.
+const CACHE_VERSION = '4'; // Raise this when the prompt or the checks change.
 
 const text = { type: 'string' };
 const object = (properties: Record<string, object>) => ({
@@ -82,15 +85,15 @@ Nani smiled. "That is the evening bell," she said, "nothing more."
 Example reply
 ${JSON.stringify(EXAMPLE)}`;
 
-const LETTERS: Record<Language, RegExp> = {
+export const LETTERS: Record<Language, RegExp> = {
   'te-IN': /\p{Script=Telugu}/u, 'hi-IN': /\p{Script=Devanagari}/u, 'ta-IN': /\p{Script=Tamil}/u, 'en-IN': /\p{Script=Latin}/u,
   'kn-IN': /\p{Script=Kannada}/u, 'ml-IN': /\p{Script=Malayalam}/u, 'mr-IN': /\p{Script=Devanagari}/u, 'bn-IN': /\p{Script=Bengali}/u,
   'gu-IN': /\p{Script=Gujarati}/u, 'pa-IN': /\p{Script=Gurmukhi}/u, 'od-IN': /\p{Script=Oriya}/u,
 };
 
-interface DraftLine { speaker: string; text: string; effect?: Effect; at: number }
+interface DraftLine { speaker: string; text: string; effect?: Effect; emotion?: Emotion; at: number }
 interface DraftScene { title: string; mood: Mood; lines: DraftLine[] }
-interface Draft { title: string; characters: { name: string; role: Role }[]; scenes: DraftScene[]; problems: string[] }
+interface Draft { title: string; characters: { name: string; role: Role; tones?: Tone[] }[]; scenes: DraftScene[]; problems: string[] }
 
 const nameKey = (name: string) => wordsOf(name).map((w) => w.key).join(' ');
 const tidy = (value: unknown, max: number) =>
@@ -207,9 +210,11 @@ function parseReply(reply: string): { data: Record<string, unknown>; cut: boolea
 }
 
 
+const MOOD_NOTE = new RegExp(`\\s*\\((?:${MOODS.join('|')})\\)\\s*$`);
+
 /** If the author numbered the scenes, those are the scenes, however the model grouped the lines. */
 function splitAtHeadings(scenes: DraftScene[], script: string): DraftScene[] {
-  const headings = [...script.matchAll(HEADING)].map((m) => ({ at: m.index, title: tidy(m[1].replace(/^[\s:：.,)\]*_–—-]+|[\s)\]*_]+$/g, ''), 80) }));
+  const headings = [...script.matchAll(HEADING)].map((m) => ({ at: m.index, mood: MOODS.find((mood) => m[1].trimEnd().endsWith(`(${mood})`)), title: tidy(m[1].replace(MOOD_NOTE, '').replace(/^[\s:：.,)\]*_–—-]+|[\s)\]*_]+$/g, ''), 80) }));
   const groups = new Map<number, { line: DraftLine; from: DraftScene }[]>();
   for (const from of scenes) {
     for (const line of from.lines) {
@@ -217,13 +222,13 @@ function splitAtHeadings(scenes: DraftScene[], script: string): DraftScene[] {
       groups.set(heading, [...(groups.get(heading) ?? []), { line, from }]);
     }
   }
-  if (groups.size < 2) return scenes;
+  if (groups.size < 2 && !headings.some(({ mood }) => mood)) return scenes;
   const used = new Set<DraftScene>();
   return [...groups].sort(([a], [b]) => a - b).map(([heading, group]) => {
     const { from } = group[0];
     const title = headings[heading]?.title || (used.has(from) ? '' : from.title);
     used.add(from);
-    return { title, mood: from.mood, lines: group.map(({ line }) => line).sort((a, b) => a.at - b.at) };
+    return { title, mood: headings[heading]?.mood ?? from.mood, lines: group.map(({ line }) => line).sort((a, b) => a.at - b.at) };
   });
 }
 
@@ -327,6 +332,8 @@ export function readDraft(reply: string, script: string, language: Language = 'e
   const number = new Map(words.map((w, i) => [w, i]));
   for (const label of labels) {
     if (!people.has(label.key) || label.from <= firstSpoken) continue;
+    // "Ramu: wide-eyed, then real panic" in a Telugu script tells the actor what to do.
+    if (language !== 'en-IN' && label.words.length > 4 && !LETTERS[language].test(spoken.slice(label.from, label.to))) continue;
     const runs: Word[][] = [[]];
     for (const w of label.words) {
       if (covered.has(number.get(w)!)) runs.push([]);
@@ -385,6 +392,12 @@ export function readDraft(reply: string, script: string, language: Language = 'e
     }
   }
 
+  // A feeling written after the name, such as "Ramu (scared): ...", is how that line sounds.
+  for (const label of labels) {
+    const emotion = feelingIn(script.slice(script.lastIndexOf('\n', label.from - 1) + 1, label.from).match(BRACKETS)?.join(' ') ?? '');
+    if (emotion) for (const l of lines) if (l.at >= label.from && l.at < label.to) l.emotion = emotion;
+  }
+
   // A reply that looped after copying everything is fine as it is. Otherwise say why it failed.
   if (cut && problems.length) problems.unshift('The reply went on too long and was cut off. Write each line once and stop after the last one.');
 
@@ -435,7 +448,7 @@ export function buildEpisode(draft: Draft, language: Language): Episode {
       ...scene,
       lines: scene.lines.reduce<typeof scene.lines>((done, line) => {
         const last = done.at(-1);
-        if (last && last.speaker === line.speaker && !line.effect && countChars(last.text) + 1 + countChars(line.text) <= LIMITS.lineChars) {
+        if (last && last.speaker === line.speaker && !line.effect && last.emotion === line.emotion && countChars(last.text) + 1 + countChars(line.text) <= LIMITS.lineChars) {
           done[done.length - 1] = { ...last, text: `${last.text} ${line.text}` };
         } else done.push(line);
         return done;
@@ -458,23 +471,38 @@ export function buildEpisode(draft: Draft, language: Language): Episode {
   return {
     title: draft.title || 'Untitled story',
     language,
-    characters: people.map((person, i) => ({ id: `c${i + 1}`, name: person.name, role: person.role, voice: voices[i] })),
+    characters: people.map((person, i) => ({ id: `c${i + 1}`, name: person.name, role: person.role, voice: withTone(voices[i], person.tones), ...(person.tones?.length ? { tones: person.tones } : {}) })),
     scenes: scenes.map((scene, s): Scene => ({
       id: `s${s + 1}`,
       title: scene.title || `Scene ${s + 1}`,
       mood: scene.mood,
-      lines: scene.lines.map(({ speaker, text, effect }) => ({
-        id: `l${++line}`, characterId: ids.get(speaker)!, text, ...(effect ? { effect } : {}),
+      lines: scene.lines.map(({ speaker, text, effect, emotion }) => ({
+        id: `l${++line}`, characterId: ids.get(speaker)!, text, ...(effect ? { effect } : {}), ...(emotion ? { emotion } : {}),
       })),
     })),
   };
 }
 
+/** Takes out the list of voices that the studio wrote above a script it has understood. */
+function takeVoices(whole: string) {
+  const voices = new Map<string, { role: Role; tones: Tone[] }>();
+  const from = whole.indexOf(VOICES_HEADING);
+  if (from < 0) return { script: whole, voices };
+  const block = /^[^\n]*(?:\n[^\n]+)*/.exec(whole.slice(from))![0];
+  for (const line of block.split('\n').slice(1)) {
+    const [, name, note] = /^([^:]+):([^-]*)/.exec(line) ?? [];
+    const role = ROLES.find((r) => r === note?.split(',')[0].trim());
+    if (role) voices.set(nameKey(name), { role, tones: TONES.filter((tone) => new RegExp(`\\b${tone}\\b`).test(note)) });
+  }
+  return { script: (whole.slice(0, from) + whole.slice(from + block.length)).trim(), voices };
+}
+
 export async function analyzeScript(rawScript: string, language: Language, visitor: string): Promise<Episode> {
-  const script = rawScript.normalize('NFC').replace(/\r\n?/g, '\n').trim();
+  const whole = rawScript.normalize('NFC').replace(/\r\n?/g, '\n').trim();
+  const { script, voices } = takeVoices(whole);
   if (wordsOf(blankNotes(script)).length === 0) throw new AppError(422, 'We could not find any spoken words in this script.');
 
-  const key = cacheKey('episode', CACHE_VERSION, language, script);
+  const key = cacheKey('episode', CACHE_VERSION, language, whole);
   const cached = await readCache(key);
   if (cached) return JSON.parse(cached.toString()) as Episode;
 
@@ -503,6 +531,7 @@ export async function analyzeScript(rawScript: string, language: Language, visit
   }
   if (!draft) throw new AppError(502, 'We could not read this script clearly. Try writing each line as "Name: words" and send it again.');
 
+  draft.characters = draft.characters.map((person) => ({ ...person, ...voices.get(nameKey(person.name)) }));
   const episode = buildEpisode(draft, language);
   await writeCache(key, Buffer.from(JSON.stringify(episode)));
   return episode;

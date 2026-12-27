@@ -5,6 +5,7 @@ import { languageCodes } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
 import { MAX_FILES, readScripts } from '../lib/client/files';
 import { chatPrompt, count, suggestLanguage } from '../lib/client/words';
+import { needsReading } from '../lib/labels';
 import { LONGEST_SCRIPT, splitScript } from '../lib/parts';
 import { SAMPLES } from '../lib/samples';
 import { LANGUAGES } from '../lib/types';
@@ -27,7 +28,9 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   const [copied, setCopied] = useState('');
   const length = [...script.trim()].length;
   const over = length - LONGEST_SCRIPT;
-  const parts = useMemo(() => (over > 0 ? [script] : splitScript(script)), [script, over]);
+  // Notes are taken out first, so the parts of a script are only known after it was read.
+  const unread = useMemo(() => needsReading(script), [script]);
+  const parts = useMemo(() => (over > 0 || unread ? [script] : splitScript(script)), [script, over, unread]);
   const [picked, setPicked] = useState<number | null>(null); // The part to open next. Usually the one after the part on screen.
   const part = Math.min(picked ?? (hasEpisode && project.part ? project.part + 1 : 1), parts.length);
   const next = hasEpisode && project.part && project.part < parts.length ? project.part + 1 : null;
@@ -191,7 +194,7 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
               <button type="button" className="link" onClick={() => studio.setScriptLanguage(suggested)}>Use {LANGUAGES[suggested]}</button>
             </p>
           )}
-          <p className="hint" role="status">{busy ? 'Finding the characters, scenes and moods. A long script can take a minute.' : ''}</p>
+          <p className="hint" role="status">{busy ? 'Reading the whole script: who speaks, how each line should sound, and which notes are not for the listener. A long script can take a minute.' : ''}</p>
           {workError && !busy && <Problem action={<button type="button" onClick={() => find(part)}>Try again</button>}>{workError}</Problem>}
         </>
       )}

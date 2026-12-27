@@ -15,7 +15,7 @@ function setup(speak: (request: SpeakRequest, signal?: AbortSignal) => Promise<A
   const box: { project: Project | null; renders: string[] } = { project: null, renders: [] };
   const deps: Deps = {
     api: {
-      speak, analyze: async () => SAMPLES[0].episode,
+      speak, understand: async ({ script }) => ({ script, leftOut: 0 }), analyze: async () => SAMPLES[0].episode,
       translate: async ({ episode, to }) => ({ ...episode, language: to }),
       check: async () => ({ ok: true, transcript: '', missing: [] }),
       samplePack: async () => { throw new Error('offline'); }, sampleClip: async () => clip(), ...api,

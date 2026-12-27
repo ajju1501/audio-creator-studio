@@ -1,4 +1,5 @@
 // Divides a long script into parts that each fit one episode.
+import { VOICES_HEADING } from './labels';
 import { LIMITS } from './types';
 
 /** A numbered scene heading on a line of its own, in any of our languages. */
@@ -6,7 +7,7 @@ export const HEADING = /^(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?)?[ \t#*_[(]*(?:scene|
 
 /** The longest script the box takes. */
 export const LONGEST_SCRIPT = 60_000;
-const PART_CHARS = 5500; // A little under the limit, so a part never fails for being just too long.
+const PART_CHARS = 6500; // Under the limit, with room for the list of voices.
 const PART_LINES = 65; // An episode has up to 80 spoken lines, and stories gain a few when they are read.
 const LINE_CHARS = 320; // Longer lines are spoken as several.
 
@@ -26,8 +27,15 @@ function piecesOf(script: string): string[] {
 }
 
 /** One part if the script fits an episode. Otherwise parts of similar length that start at a scene or a gap where possible. No word is lost. */
-export function splitScript(script: string): string[] {
-  if (size(script.trim()) <= LIMITS.scriptChars) return [script.trim()];
+export function splitScript(whole: string): string[] {
+  if (size(whole.trim()) <= LIMITS.scriptChars) return [whole.trim()];
+  // Every part needs the list of voices that the studio wrote above the script.
+  const voices = whole.includes(VOICES_HEADING) ? /^[^\n]*(?:\n[^\n]+)*/.exec(whole.slice(whole.indexOf(VOICES_HEADING)))![0] : '';
+  const parts = splitWords(voices ? whole.replace(voices, '') : whole);
+  return voices ? parts.map((part) => `${voices}\n\n${part}`) : parts;
+}
+
+function splitWords(script: string): string[] {
   const pieces = piecesOf(script.trim());
   const costs = pieces.map((piece) => Math.max(size(piece) / PART_CHARS, linesIn(piece) / PART_LINES)); // How much of a part it fills.
   const parts: string[] = [];

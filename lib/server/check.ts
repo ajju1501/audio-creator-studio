@@ -3,7 +3,7 @@ import type { CheckResult, Language } from '../types';
 import { AppError } from './errors';
 import { transcribe } from './sarvam';
 import { cutWav, readWav, writeWav } from './wav';
-import { similarity, wordKey, wordsOf } from './words';
+import { similarity, wordKey, wordsOf } from '../words';
 
 const PIECE_SECONDS = 28; // Sarvam's quick transcription takes up to 30 seconds.
 const MAX_SECONDS = 120;

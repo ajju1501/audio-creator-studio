@@ -1,5 +1,5 @@
 // The only place in the browser that talks to the server.
-import type { AnalyzeRequest, CheckResult, Episode, Language, SpeakRequest, TranslateRequest } from '../types';
+import type { AnalyzeRequest, CheckResult, Episode, Language, SpeakRequest, TranslateRequest, UnderstandRequest, Understood } from '../types';
 import type { Pack } from '../samples';
 import { isEpisode } from './project';
 
@@ -26,6 +26,12 @@ const asJson = (body: unknown, signal?: AbortSignal): RequestInit =>
 async function episodeFrom(response: Response): Promise<Episode> {
   const body: unknown = await response.json().catch(() => null);
   if (!isEpisode(body)) throw new Error(UNEXPECTED);
+  return body;
+}
+
+export async function understand(request: UnderstandRequest, signal?: AbortSignal): Promise<Understood> {
+  const body = (await (await send('/api/understand', asJson(request, signal))).json().catch(() => null)) as Understood | null;
+  if (typeof body?.script !== 'string' || !body.script || typeof body.leftOut !== 'number') throw new Error(UNEXPECTED);
   return body;
 }
 

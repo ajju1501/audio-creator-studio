@@ -16,7 +16,7 @@ import { joinVoices, wavesOf } from './waves';
 import type { ClipStore } from './storage';
 
 export interface Deps {
-  api: Pick<typeof Api, 'analyze' | 'translate' | 'speak' | 'check' | 'samplePack' | 'sampleClip'>;
+  api: Pick<typeof Api, 'understand' | 'analyze' | 'translate' | 'speak' | 'check' | 'samplePack' | 'sampleClip'>;
   clips: ClipStore;
   engine: () => Promise<AudioEngine>;
   player: Pick<Player, 'load' | 'reset' | 'playClip' | 'stopClip' | 'unlock'>;
@@ -135,14 +135,22 @@ export class Studio {
 
   /** Finds the characters. A script too long for one episode is read one part at a time, counted from 1. */
   async analyze(part = 1) {
-    const { script, scriptLanguage: language } = this.state.project;
-    const parts = splitScript(script);
+    const { script: written, scriptLanguage: language } = this.state.project;
     await this.longJob({ kind: 'analyze' }, async (signal) => {
+      // First the whole script: what is spoken and how, and what is only a note. Then its characters and scenes.
+      const { script, leftOut } = await this.deps.api.understand({ script: written.trim(), language }, signal);
+      if (signal.aborted) return;
+      const changed = script !== written.trim();
+      const parts = splitScript(script);
+      if (changed) part = 1; // The parts were counted with the notes still in.
       const episode = await this.deps.api.analyze({ script: parts[part - 1] ?? parts[0], language }, signal);
       if (signal.aborted) return;
-      if (parts.length === 1) return this.open(episode, script);
-      this.newSession();
-      this.set({ project: openPart({ ...this.state.project, script }, episode, part), ...this.blank() });
+      if (parts.length === 1) this.open(episode, script);
+      else {
+        this.newSession();
+        this.set({ project: openPart({ ...this.state.project, script }, episode, part), ...this.blank() });
+      }
+      if (leftOut) this.notify(`${leftOut === 1 ? 'One line' : `${leftOut} lines`} of notes and repeats will not be spoken. The notes set how each line sounds. Check them in the script below.`);
     });
   }
 
@@ -299,7 +307,7 @@ export class Studio {
         const { aged: _browserOnly, ...plain } = voice;
         job = (async () => {
           const take = takeNumber(project, version.episode, line) + (again ? 1 : 0);
-          const request = { text: line.text.trim(), language, voice: plain, ...(take && { take }) };
+          const request = { text: line.text.trim(), language, voice: plain, ...(line.emotion && { emotion: line.emotion }), ...(take && { take }) };
           const audio = await this.deps.api.speak(request, signal);
           if (session.aborted) return;
           await this.deps.clips.put(key, audio);

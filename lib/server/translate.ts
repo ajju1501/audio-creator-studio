@@ -1,10 +1,11 @@
 import { castVoices, isFemaleRole } from '../casting';
+import { withTone } from '../directions';
 import { LANGUAGES, LIMITS } from '../types';
 import type { Episode, Language } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
 import { AppError } from './errors';
 import { askForJson, countChars } from './sarvam';
-import { wordsOf } from './words';
+import { wordsOf } from '../words';
 
 // Chosen by comparing the same story in Hindi and Tamil: Gemma 4 kept the plot, the jokes and each speaker's gender.
 const MODEL = 'gemma4';
@@ -115,7 +116,7 @@ export async function translateEpisode(episode: Episode, to: Language, visitor: 
   return {
     title: label('title', episode.title),
     language: to,
-    characters: episode.characters.map((c, i) => ({ ...c, name: label(`name${i}`, c.name), voice: voices[i] })),
+    characters: episode.characters.map((c, i) => ({ ...c, name: label(`name${i}`, c.name), voice: withTone(voices[i], c.tones) })),
     scenes: episode.scenes.map((scene, s) => ({
       ...scene,
       title: label(`scene${s}`, scene.title),
