@@ -79,9 +79,15 @@ export function StudioApp() {
     else ask({ title: 'Open the sample story?', action: 'Open the story', run, text: 'It replaces the script and episode you were working on in this browser.' });
   }, [ready, ask]);
 
-  const startOver = () => ask({
-    title: 'Start over?', action: 'Delete and start over', run: () => studio.startOver(),
-    text: 'The script, your edits, every language and all voices will be deleted from this browser. Download what you want to keep first.',
+  const newScript = () => ask({
+    title: 'Start a new script?', action: 'Start new script',
+    run: () => {
+      studio.startOver();
+      requestAnimationFrame(() => document.getElementById('script')?.focus());
+    },
+    text: version
+      ? 'This clears the episode on screen: its script, your edits, every language and all voices. Download what you want to keep first.'
+      : 'This clears the text in the script box.',
   });
 
   return (
@@ -94,13 +100,18 @@ export function StudioApp() {
               <a href="#studio">Studio</a><a href="#cast">Cast</a><a href="#downloads">Downloads</a><a href="#lines">Script</a><a href="#languages">Languages</a>
             </nav>
           )}
-          {version && <MainAction state={state} version={version} />}
+          <div className="top-end">
+            {ready && (version || project.script.trim()) && (
+              <button type="button" className="new-script" onClick={newScript}><Icon name="plus" /> New script</button>
+            )}
+            {version && <MainAction state={state} version={version} />}
+          </div>
         </div>
       </header>
 
       {version ? (
         <main className="wide work">
-          <ScriptBox state={state} ask={ask} />
+          <ScriptBox state={state} ask={ask} onNew={newScript} />
           <Hero state={state} version={version} />
           <Listen state={state} version={version} />
           <Cast state={state} version={version} />
@@ -112,7 +123,7 @@ export function StudioApp() {
         <main className="wide begin">
           <div className="begin-top">
             <h2>Start with a script</h2>
-            <p className="lead">Paste it or upload a file. You can check the cast and every line before any voice is made.</p>
+            <p className="lead">Paste it, or upload up to 3 PDF, Word or text files. You can check the cast and every line before any voice is made.</p>
           </div>
           <ScriptBox state={state} ask={ask} />
           <Samples state={state} ask={ask} />
@@ -122,12 +133,9 @@ export function StudioApp() {
       <footer className="wide">
         <span>Built with Sarvam AI</span>
         {ready && (version || project.script.trim()) && (
-          <>
-            <span className={notSaving ? 'save bad' : 'save'} role={notSaving ? 'alert' : undefined}>
-              {notSaving ? 'Not saved: this browser is out of space or blocks saving' : 'Saved in this browser'}
-            </span>
-            <button type="button" onClick={startOver}>Start over</button>
-          </>
+          <span className={notSaving ? 'save bad' : 'save'} role={notSaving ? 'alert' : undefined}>
+            {notSaving ? 'Not saved: this browser is out of space or blocks saving' : 'Saved in this browser'}
+          </span>
         )}
       </footer>
 

@@ -43,7 +43,7 @@ export default function Page() {
           <ol>
             <li>
               <h3>Paste or upload your script</h3>
-              <p>Bring a story from ChatGPT, Claude or your own notes. Write each line as a name and what they say.</p>
+              <p>Bring a story from ChatGPT, Claude or your own notes, as text, Word or PDF. Write each line as a name and what they say.</p>
               <div className="shot script-shot" aria-hidden="true">
                 <p data-dye="1"><b>Ramu</b> Then why did it leave the second one?</p>
                 <p data-dye="2"><b>Grandma</b> Come here, I’ll tell you the story of that tree.</p>

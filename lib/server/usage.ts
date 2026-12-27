@@ -60,10 +60,10 @@ function chooseStore(): UsageStore {
 const current = shared<{ usage: UsageStore }>('usage', () => ({ usage: chooseStore() }));
 export const setUsageStore = (store: UsageStore) => void (current.usage = store);
 
-export type Route = 'analyze' | 'speak' | 'translate' | 'check';
+export type Route = 'analyze' | 'speak' | 'translate' | 'check' | 'pdf';
 const WINDOW_MS = 10 * 60_000;
 // An episode has up to 80 lines, so the per-line routes allow a few episodes' worth.
-const REQUESTS: Record<Route, number> = { analyze: 10, translate: 10, speak: 300, check: 300 };
+const REQUESTS: Record<Route, number> = { analyze: 10, translate: 10, speak: 300, check: 300, pdf: 12 };
 
 export async function limitRequests(visitor: string, route: Route) {
   const wait = await current.usage.hit(`${route}:${visitor}`, REQUESTS[route], WINDOW_MS);

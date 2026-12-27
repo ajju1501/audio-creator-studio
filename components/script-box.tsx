@@ -1,10 +1,10 @@
 'use client';
 import { flushSync } from 'react-dom';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { languageCodes } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
-import { readScript } from '../lib/client/files';
-import { chatPrompt, suggestLanguage } from '../lib/client/words';
+import { MAX_FILES, readScripts } from '../lib/client/files';
+import { chatPrompt, count, suggestLanguage } from '../lib/client/words';
 import { SAMPLES } from '../lib/samples';
 import { LANGUAGES, LIMITS } from '../lib/types';
 import type { Language } from '../lib/types';
@@ -12,7 +12,7 @@ import { Field, Icon, Problem, Spinner } from './bits';
 import { studio } from './use-studio';
 import type { Question } from './use-studio';
 
-export function ScriptBox({ state, ask }: { state: State; ask: (question: Question) => void }) {
+export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question: Question) => void; onNew?: () => void }) {
   const { project, work, workError } = state;
   const { script, scriptLanguage: language } = project;
   const hasEpisode = Boolean(project.source);
@@ -21,12 +21,20 @@ export function ScriptBox({ state, ask }: { state: State; ask: (question: Questi
   const [open, setOpen] = useState(false); // Folded to one row while an episode is on screen.
   const [dropping, setDropping] = useState(false);
   const [fileError, setFileError] = useState('');
+  const [files, setFiles] = useState<string[]>([]); // Names of the files in the box.
+  const [reading, setReading] = useState<{ stop: AbortController; what: string } | null>(null);
   const [copied, setCopied] = useState('');
   const length = [...script.trim()].length;
   const over = length - LIMITS.scriptChars;
   const suggested = suggestLanguage(script, language);
   const busy = work?.kind === 'analyze';
-  const unfolded = open || busy || !hasEpisode;
+  const locked = busy || Boolean(reading);
+  const unfolded = open || locked || !hasEpisode;
+  const adding = unfolded && length > 0; // Another file goes below what is in the box.
+  const inBox = adding ? files : [];
+  const full = inBox.length >= MAX_FILES;
+
+  useEffect(() => () => reading?.stop.abort(), [reading]);
 
   /** New text picks its own language when that is clear. The visitor can still change it. */
   const matchLanguage = (text: string) => {
@@ -34,20 +42,33 @@ export function ScriptBox({ state, ask }: { state: State; ask: (question: Questi
     if (found) studio.setScriptLanguage(found);
   };
 
-  const openFile = async (picked: File | undefined) => {
+  const openFiles = async (list: FileList | null) => {
+    const picked = [...(list ?? [])]; // Copied first: clearing the picker empties its list.
     if (picker.current) picker.current.value = '';
-    if (!picked || busy) return;
+    if (!picked.length || locked) return;
     setFileError('');
+    setOpen(true);
+    if (inBox.length + picked.length > MAX_FILES) {
+      return setFileError(`One episode can use up to ${MAX_FILES} files. ${inBox.length ? `You can add ${MAX_FILES - inBox.length} more.` : 'Pick fewer files.'}`);
+    }
+    const stop = new AbortController();
+    setReading({ stop, what: picked.length > 1 ? count(picked.length, 'file') : picked[0].name });
     try {
-      const text = await readScript(picked);
-      studio.setScript(text);
-      matchLanguage(text);
-      setOpen(true);
-      studio.notify(`${picked.name} is in the script box.`, script.trim() && script !== text
-        ? { undo: () => { studio.setScript(script); studio.setScriptLanguage(language); studio.dismissNotice(); } } : {});
-    } catch (error) {
-      setOpen(true);
-      setFileError(error instanceof Error ? error.message : 'This file could not be read. Paste the text here.');
+      const { text, names, problems } = await readScripts(picked, stop.signal);
+      if (studio.getState().project.script !== script) return; // A new script was started meanwhile.
+      setFileError(problems.join(' '));
+      if (!text) return;
+      const whole = adding ? `${script.trimEnd()}\n\n${text}` : text;
+      studio.setScript(whole);
+      matchLanguage(whole);
+      setFiles([...inBox, ...names]);
+      const fromPdf = names.some((name) => /\.pdf$/i.test(name)) ? ' Check the text: a letter in a PDF can be misread.' : '';
+      studio.notify(`${names.join(', ')} ${names.length > 1 ? 'are' : 'is'} in the script box.${fromPdf}`, script.trim() && script !== whole
+        ? { undo: () => { studio.setScript(script); studio.setScriptLanguage(language); setFiles(inBox); studio.dismissNotice(); } } : {});
+    } catch {
+      // Stopped by the visitor.
+    } finally {
+      setReading(null);
     }
   };
 
@@ -76,7 +97,7 @@ export function ScriptBox({ state, ask }: { state: State; ask: (question: Questi
   };
 
   const upload = (
-    <button type="button" disabled={busy} onClick={() => picker.current?.click()}><Icon name="upload" /> Upload file</button>
+    <button type="button" disabled={locked || full} onClick={() => picker.current?.click()}><Icon name={adding ? 'plus' : 'upload'} /> {adding ? 'Add another file' : 'Upload files'}</button>
   );
 
   return (
@@ -87,16 +108,17 @@ export function ScriptBox({ state, ask }: { state: State; ask: (question: Questi
         if (!event.dataTransfer.files.length) return;
         event.preventDefault();
         setDropping(false);
-        void openFile(event.dataTransfer.files[0]);
+        void openFiles(event.dataTransfer.files);
       }}>
-      <input ref={picker} type="file" accept=".txt,.docx,text/plain" hidden aria-label="Script file" onChange={(event) => void openFile(event.target.files?.[0])} />
+      <input ref={picker} type="file" multiple accept=".txt,.docx,.pdf,text/plain,application/pdf" hidden aria-label="Script files" onChange={(event) => void openFiles(event.target.files)} />
       <div className="script-head">
-        <label className="script-label" htmlFor={unfolded ? 'script' : undefined}>{hasEpisode ? 'New script' : 'Your script'}</label>
+        <label className="script-label" htmlFor={unfolded ? 'script' : undefined}>{hasEpisode ? 'Use another script' : 'Your script'}</label>
+        {onNew && !unfolded && <button type="button" className="new-here" onClick={onNew}><Icon name="plus" /> New script</button>}
         {unfolded ? (
           <div className="row">
             {upload}
-            {length > 0 && <button type="button" className="quiet" disabled={busy} onClick={() => { studio.setScript(''); box.current?.focus(); }}>Clear</button>}
-            {hasEpisode && !busy && <button type="button" className="quiet" onClick={() => { setOpen(false); setFileError(''); }}>Close</button>}
+            {length > 0 && <button type="button" className="quiet" disabled={locked} onClick={() => { studio.setScript(''); setFiles([]); setFileError(''); box.current?.focus(); }}>Clear</button>}
+            {hasEpisode && !locked && <button type="button" className="quiet" onClick={() => { setOpen(false); setFileError(''); }}>Close</button>}
           </div>
         ) : (
           <div className="row"><button type="button" onClick={paste}><Icon name="plus" /> Paste script</button>{upload}</div>
@@ -104,12 +126,18 @@ export function ScriptBox({ state, ask }: { state: State; ask: (question: Questi
       </div>
       {unfolded && (
         <>
-          <textarea id="script" ref={box} className="script" lang={language} value={script} readOnly={busy} spellCheck={false}
+          <textarea id="script" ref={box} className="script" lang={language} value={script} readOnly={locked} spellCheck={false}
             aria-describedby="script-count" aria-invalid={over > 0}
-            placeholder={'Paste your story here, or drop a .txt or Word file.\n\nRamu: Grandma, what is that sound?\nGrandma: It is only the wind.'}
-            onChange={(event) => { studio.setScript(event.target.value); setFileError(''); }}
+            placeholder={'Paste your story here, or drop up to 3 files: PDF, Word or .txt.\n\nRamu: Grandma, what is that sound?\nGrandma: It is only the wind.'}
+            onChange={(event) => { studio.setScript(event.target.value); setFileError(''); if (!event.target.value.trim()) setFiles([]); }}
             onPaste={() => requestAnimationFrame(() => matchLanguage(box.current?.value ?? ''))} />
+          {reading && (
+            <p className="hint reading" role="status"><Spinner /> Reading {reading.what}
+              <button type="button" className="link" onClick={() => reading.stop.abort()}>Cancel</button>
+            </p>
+          )}
           {fileError && <Problem>{fileError}</Problem>}
+          {inBox.length > 0 && <p className="hint files">From {inBox.join(', ')}{full && `. That is the most files for one episode.`}</p>}
           <div className="script-tools">
             <p id="script-count" className={over > 0 ? 'count over' : 'count'}>
               {length.toLocaleString('en-IN')} of {LIMITS.scriptChars.toLocaleString('en-IN')} characters
@@ -124,7 +152,7 @@ export function ScriptBox({ state, ask }: { state: State; ask: (question: Questi
                 {languageCodes.map((code) => <option key={code} value={code}>{LANGUAGES[code]}</option>)}
               </select>
             </Field>
-            <button type="button" className="main" disabled={!length || over > 0 || Boolean(work)} onClick={find}>
+            <button type="button" className="main" disabled={!length || over > 0 || Boolean(work) || Boolean(reading)} onClick={find}>
               {busy ? <><Spinner /> Reading</> : 'Find characters'}
             </button>
             {busy && <button type="button" onClick={studio.cancel}>Cancel</button>}

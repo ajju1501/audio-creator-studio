@@ -23,7 +23,8 @@ Two sample stories play at once in four languages, without using any credits.
 | Finding characters, scenes and moods | Sarvam 105B |
 | Character voices | Bulbul v4 Flash |
 | Listening back for wrong words | Saaras v4 |
-| Translating the whole story in context | Gemma 4, an open model hosted by Sarvam |
+| Reading scripts from PDF files, including scans | Document AI |
+| Translating the whole story in context | Gemma 4, an open model on Sarvam's Token Factory |
 
 ## Run it
 
@@ -32,13 +33,13 @@ You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/ke
 1. Copy `.env.example` to `.env` and add your key. The key stays on the server and is never sent to the browser.
 2. `npm install`
 3. `npm run build`
-4. `npm start`, then open http://localhost:3000. The home page shows what the app does; **Launch studio** opens the studio, where you can paste a script or upload a .txt or .docx file.
+4. `npm start`, then open http://localhost:3000. The home page shows what the app does; **Launch studio** opens the studio, where you can paste a script or upload up to three PDF, .docx or .txt files. A PDF can have up to 10 pages.
 
 Scripts, edits and voices are saved in your browser. The server keeps finished results for up to a day, so the same line is not paid for twice.
 
 ### Spending limits
 
-`DAILY_SPEND_CAP_RUPEES` (50) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. The totals are kept in memory, so they start again when the server restarts and are not shared between servers.
+`DAILY_SPEND_CAP_RUPEES` (50) limits what the whole site spends in a day, and `VISITOR_DAILY_CAP_RUPEES` (25) limits one visitor. On the live site the totals are kept in a shared Redis database, so every server counts together. Set `KV_REST_API_URL` and `KV_REST_API_TOKEN` to do the same; without them the totals are kept in memory and start again when the server restarts.
 
 ## Checks
 

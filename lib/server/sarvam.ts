@@ -6,10 +6,11 @@ import { AppError } from './errors';
 import { shared } from './shared';
 import { reserveSpend } from './usage';
 
-export const settings = { retries: 3, retryMs: 1000, maxWaitMs: 10_000, concurrency: 8, maxQueue: 200 };
+export const settings = { retries: 3, retryMs: 1000, maxWaitMs: 10_000, concurrency: 8, maxQueue: 200, pdfPollMs: 1000, pdfWaitMs: 90_000 };
 
 const baseUrl = () => process.env.SARVAM_BASE_URL || 'https://api.sarvam.ai';
 const STT_RUPEES_PER_SECOND = 0.49 / 60;
+const PDF_RUPEES_PER_PAGE = 0.5;
 const CHAT_MODELS = {
   'sarvam-105b': { input: 10 / 1e6, output: 25 / 1e6, reasoning: null },
   gemma4: { input: 35 / 1e6, output: 90 / 1e6, reasoning: 'none' }, // Through Sarvam's Token Factory.
@@ -40,7 +41,8 @@ async function withSlot<T>(work: () => Promise<T>): Promise<T> {
 /** Thrown when Sarvam may have done the work, so the money set aside is not given back. */
 class MaybeBilled extends AppError {}
 
-interface Call { path: string; body: () => BodyInit; json: boolean; timeoutMs: number }
+/** Without a body it is a GET. */
+interface Call { path: string; body?: () => BodyInit; json: boolean; timeoutMs: number; refused?: string }
 
 async function request(call: Call): Promise<unknown> {
   const key = process.env.SARVAM_API_KEY;
@@ -50,9 +52,9 @@ async function request(call: Call): Promise<unknown> {
     let retryAfter = 0;
     try {
       const response = await fetch(`${baseUrl()}${call.path}`, {
-        method: 'POST',
+        method: call.body ? 'POST' : 'GET',
         headers: { 'api-subscription-key': key, ...(call.json ? { 'content-type': 'application/json' } : {}) },
-        body: call.body(),
+        body: call.body?.(),
         signal: AbortSignal.timeout(call.timeoutMs),
         redirect: 'error', // Never carry the key to another address.
       });
@@ -76,7 +78,7 @@ async function request(call: Call): Promise<unknown> {
     if (status === 402) throw new AppError(503, 'The site has run out of voice credits. The owner needs to top them up.');
     if (status === 401 || status === 403) throw new AppError(503, 'The voice service refused our key. The site owner needs to check it.');
     if (status === 0 || RETRYABLE.has(status)) throw new AppError(503, BUSY, 60);
-    throw new AppError(502, 'The voice service could not handle this text. Try rewording it.');
+    throw new AppError(502, call.refused ?? 'The voice service could not handle this text. Try rewording it.');
   }
 }
 
@@ -118,7 +120,7 @@ const field = (value: unknown, name: string) =>
   value && typeof value === 'object' ? (value as Record<string, unknown>)[name] : undefined;
 const unreadable = () => new MaybeBilled(502, 'The voice service sent an answer we could not read. Please try again.');
 
-// ---- The four services
+// ---- The services
 export async function synthesize(text: string, language: Language, voice: Voice, visitor: string, take = 0): Promise<Buffer> {
   const payload = buildRequest({ text, language, speaker: voice.speaker, pace: voice.pace, pitch: voice.pitch });
   // Only text with numbers needs Sarvam's number reading; other lines sound exactly as in the voice test.
@@ -189,4 +191,52 @@ export async function askForJson(
     return { data: Buffer.from(typeof content === 'string' ? content : ''), rupees };
   }, false); // Not kept: a poor answer should not be repeated. The checked episode is kept instead.
   return data.toString();
+}
+
+export interface Block { tag: string; text: string }
+
+/** Reads the pages of a PDF with Document AI, in reading order. Sarvam does this as a job that we wait for. */
+export async function readPdfBlocks(pdf: Buffer, pages: number, visitor: string): Promise<Block[]> {
+  const refused = 'This PDF could not be read. If it has a password, save a copy without one.';
+  const data = await paid(cacheKey('pdf', pdf), visitor, pages * PDF_RUPEES_PER_PAGE, async () => {
+    const started = await request({
+      path: '/doc-ai/v1/job/parse',
+      json: false,
+      timeoutMs: 30_000,
+      refused,
+      body: () => {
+        const form = new FormData(); // No language: Sarvam then reads any Indian script, and English.
+        form.set('file', new Blob([new Uint8Array(pdf)], { type: 'application/pdf' }), 'script.pdf'); // The visitor's file name stays here.
+        form.set('output_format', 'md');
+        return form;
+      },
+    });
+    const id = field(started, 'job_id');
+    if (typeof id !== 'string' || !/^[\w-]+$/.test(id)) throw unreadable();
+    try {
+      const ask = (what: string) => request({ path: `/doc-ai/v1/job/${id}/${what}`, json: false, timeoutMs: 15_000 });
+      const deadline = Date.now() + settings.pdfWaitMs;
+      let job: unknown;
+      for (;;) {
+        await sleep(settings.pdfPollMs);
+        job = await ask('status');
+        const status = field(job, 'status');
+        if (status === 'completed' || status === 'partially_completed') break;
+        if (status === 'failed' || status === 'rejected') throw new AppError(422, refused);
+        if (Date.now() > deadline) throw new MaybeBilled(504, 'Reading this PDF took too long. Please try again.');
+      }
+      const documents = field(await ask('results'), 'documents');
+      const list = (value: unknown) => (Array.isArray(value) ? value : []) as unknown[];
+      const blocks = list(documents).flatMap((d) => list(field(d, 'pages'))).flatMap((page) =>
+        list(field(page, 'blocks'))
+          .sort((a, b) => Number(field(a, 'reading_order')) - Number(field(b, 'reading_order')))
+          .map((block) => ({ tag: String(field(block, 'layout_tag') ?? ''), text: String(field(block, 'text') ?? '') })));
+      const read = Number(field(field(job, 'usage'), 'pages_total'));
+      return { data: Buffer.from(JSON.stringify(blocks)), rupees: (read > 0 ? read : pages) * PDF_RUPEES_PER_PAGE };
+    } catch (error) {
+      if (error instanceof AppError && error.status !== 422 && !(error instanceof MaybeBilled)) throw new MaybeBilled(error.status, error.message, error.retryAfter);
+      throw error;
+    }
+  });
+  return JSON.parse(data.toString()) as Block[];
 }

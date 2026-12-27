@@ -54,6 +54,15 @@ export async function speak(request: SpeakRequest, signal?: AbortSignal): Promis
   return audio;
 }
 
+/** The text of a PDF, read from its pages by Sarvam Document AI. */
+export async function readPdf(file: Blob, signal?: AbortSignal): Promise<string> {
+  const form = new FormData();
+  form.set('file', file, 'script.pdf');
+  const body: unknown = await (await send('/api/pdf', { body: form, signal })).json().catch(() => null);
+  if (!body || typeof body !== 'object' || !('text' in body) || typeof body.text !== 'string') throw new Error(UNEXPECTED);
+  return body.text;
+}
+
 export async function check(audio: ArrayBuffer, text: string, language: Language, signal?: AbortSignal): Promise<CheckResult> {
   const form = new FormData();
   form.set('audio', new Blob([audio], { type: 'audio/wav' }), 'line.wav');
