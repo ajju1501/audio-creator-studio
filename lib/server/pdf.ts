@@ -5,8 +5,7 @@ import { AppError } from './errors';
 import { readPdfBlocks } from './sarvam';
 import type { Block } from './sarvam';
 
-export const MAX_PAGES = 10;
-const SARVAM_PAGES = 20; // The most Sarvam reads in one go.
+export const MAX_PAGES = 20; // The most Sarvam reads in one go.
 
 /** The number of pages, or null when the file does not say so in a way we understand. */
 export function countPages(pdf: Buffer): number | null {
@@ -46,8 +45,8 @@ export const blocksToText = (blocks: Block[]) => blocks
 export async function readPdf(pdf: Buffer, visitor: string): Promise<string> {
   if (!pdf.subarray(0, 1024).includes('%PDF-')) throw new AppError(400, 'This file is not a PDF.');
   const pages = countPages(pdf);
-  if (pages && pages > MAX_PAGES) throw new AppError(413, `This PDF has ${pages} pages. The limit is ${MAX_PAGES}. Save only the pages you need as a new PDF.`);
-  const text = blocksToText(await readPdfBlocks(pdf, pages ?? SARVAM_PAGES, visitor));
+  if (pages && pages > MAX_PAGES) throw new AppError(413, `This PDF has ${pages} pages. The limit is ${MAX_PAGES}. Split it into smaller PDFs and upload up to 3 of them together.`);
+  const text = blocksToText(await readPdfBlocks(pdf, pages ?? MAX_PAGES, visitor));
   if (!text) throw new AppError(422, 'No text was found in this PDF.');
   return text;
 }

@@ -38,9 +38,9 @@ test('reads a PDF in order, once, without sending its file name', async (t) => {
 test('refuses long, fake and unreadable files', async (t) => {
   settings.pdfPollMs = 1;
   const seen = await standIn(t, job('failed'));
-  const long = await POST(upload(pdf(11)));
+  const long = await POST(upload(pdf(21)));
   assert.equal(long.status, 413);
-  assert.match((await long.json()).error, /11 pages/);
+  assert.match((await long.json()).error, /21 pages/);
   assert.equal((await POST(upload(Buffer.from('hello')))).status, 400);
   assert.equal(seen.length, 0, 'nothing was paid for');
   process.env.VISITOR_DAILY_CAP_RUPEES = '1';
