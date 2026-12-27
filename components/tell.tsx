@@ -42,7 +42,7 @@ export function Tell({ language, onLanguage, onScript }: {
         return null;
       });
       if (stop.signal.aborted) return;
-      onScript(script ?? told, script ? 'Your story is now a script. Read it, change anything, then press Find characters.' : 'Your words are in the box, but they could not be divided between the characters this time.');
+      onScript(script ?? told, script ? 'Your story is now a script. Change anything you like, then press Make my episode.' : 'Your words are in the box, but they could not be divided between the characters this time.');
     } catch (reason) {
       if (!stop.signal.aborted) setError(reason instanceof Error ? reason.message : 'Something went wrong. Try again.');
     } finally {

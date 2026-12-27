@@ -185,3 +185,31 @@ test('subtitles use the times of the mix and the words of the chosen language', 
   assert.match(files[1][1], /subtitles \(Urdu\)\.srt$/);
   assert.equal(studio.state.packing, null);
 });
+
+test('one press takes a script to an episode with every voice', async () => {
+  let asked = 0;
+  const { studio } = setup(async () => { asked++; return clip(); });
+  await studio.start();
+  studio.setScript('Ramu: hello');
+  await studio.makeEpisode();
+  assert.equal(asked, lines(studio).length);
+  assert.equal(studio.version!.voiced, true);
+  assert.match(studio.state.notice!.text, /episode is ready/);
+});
+
+test('one press stops when the script cannot be read, and never says ready when a voice failed', async () => {
+  let asked = 0;
+  let broken = true;
+  const { studio } = setup(async ({ text }) => {
+    asked++;
+    if (text === SAMPLES[0].episode.scenes[0].lines[1].text) throw new Error('Busy.');
+    return clip();
+  }, { analyze: async () => { if (broken) throw new Error('Not clear.'); return SAMPLES[0].episode; } });
+  await studio.start();
+  studio.setScript('Ramu: hello');
+  await studio.makeEpisode();
+  assert.deepEqual([asked, studio.state.workError, studio.version], [0, 'Not clear.', undefined]);
+  broken = false;
+  await studio.makeEpisode();
+  assert.match(studio.state.notice!.text, /1 of 12 lines failed/);
+});

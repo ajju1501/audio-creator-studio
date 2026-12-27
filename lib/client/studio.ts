@@ -135,8 +135,9 @@ export class Studio {
   setScriptLanguage(scriptLanguage: Language) { this.set({ project: { ...this.state.project, scriptLanguage }, workError: '' }); }
 
   /** Finds the characters. A script too long for one episode is read one part at a time, counted from 1. */
-  async analyze(part = 1) {
+  async analyze(part = 1): Promise<boolean> {
     const { script: written, scriptLanguage: language } = this.state.project;
+    let opened = false;
     await this.longJob({ kind: 'analyze' }, async (signal) => {
       // First the whole script: what is spoken and how, and what is only a note. Then its characters and scenes.
       const { script, leftOut } = await this.deps.api.understand({ script: written.trim(), language }, signal);
@@ -151,8 +152,20 @@ export class Studio {
         this.newSession();
         this.set({ project: openPart({ ...this.state.project, script }, episode, part), ...this.blank() });
       }
+      opened = true;
       if (leftOut) this.notify(`${leftOut === 1 ? 'One line' : `${leftOut} lines`} of notes and repeats will not be spoken. The notes set how each line sounds. Check them in the script below.`);
     });
+    return opened;
+  }
+
+  /** From a script to an episode that can be played, in one go. Every choice can still be changed afterwards. */
+  async makeEpisode(part = 1) {
+    if (!(await this.analyze(part))) return;
+    const { signal } = this.session;
+    await this.makeVoices();
+    const { project, have } = this.state;
+    if (signal.aborted || !this.version || linesToMake(project, this.version, have).length) return; // Stopped, or some lines failed.
+    this.notify('Your episode is ready. Press Play mix to hear it.');
   }
 
   open(episode: Episode, script: string) {

@@ -16,7 +16,7 @@ Many of the best Indian stories were only ever told aloud, and small creators ca
 
 ## What it does
 
-1. **Takes your story in any form.** Tell it aloud, bring a voice note, paste text, or upload PDF, Word or text files. A told story becomes a script in which each character speaks for themselves.
+1. **Takes your story in any form.** Tell it aloud, bring a voice note, paste text, or upload PDF, Word or text files. A told story becomes a script in which each character speaks for themselves, and one press of **Make my episode** turns it into finished audio.
 2. **Understands it before speaking.** It finds the characters, scenes and moods, leaves out notes to the editor, and decides which lines are whispered, scared or happy. You can change every choice.
 3. **Makes the voices.** A girl, a boy, a grandmother, a narrator and so on. Each voice is listened to again, and lines with wrong or missing words are pointed out.
 4. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
@@ -83,7 +83,7 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ## Checks
 
-- `npm test` runs 134 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm test` runs 136 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
 - `npm run typecheck`
 
 ## Sample stories and voice test
