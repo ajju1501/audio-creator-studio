@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { dictate, shape } from '../lib/client/api';
 import { languageCodes } from '../lib/client/project';
 import { MAX_MINUTES, piecesOf } from '../lib/client/recording';
 import { NATIVE, clock } from '../lib/client/words';
 import { LANGUAGES } from '../lib/types';
 import type { Language } from '../lib/types';
-import { Field, Icon, Problem, Spinner } from './bits';
+import { Burst, Field, Icon, Problem, Spinner } from './bits';
 
 const BARS = 48;
 type Stage = { name: 'idle' } | { name: 'recording'; stop: () => void } | { name: 'working'; what: string; stop: AbortController };
@@ -108,18 +109,21 @@ export function Tell({ language, onLanguage, onScript }: {
         </div>
       ) : (
         <>
+          <div className="mic-spot" style={{ '--level': recording ? levels.at(-1) ?? 0 : 0 } as CSSProperties}>
+          {recording && <Burst />}
           <button type="button" className="mic" aria-label={recording ? 'Stop and make the script' : 'Start recording'} onClick={() => (recording ? stage.stop() : void record())}>
             <Icon name={recording ? 'stop' : 'mic'} />
           </button>
+          </div>
           {recording ? (
             <div className="tell-live">
               <div className="meter" aria-hidden="true">{Array.from({ length: BARS }, (_, i) => <i key={i} style={{ height: `${8 + (levels[levels.length - BARS + i] ?? 0) * 92}%` }} />)}</div>
-              <p><code role="timer">{clock(seconds)}</code> Tell it your way. Press stop when the story ends.</p>
+              <p><code role="timer">{clock(seconds)}</code> I’m listening… Press stop when the story ends.</p>
             </div>
           ) : (
             <div className="tell-text">
-              <p className="tell-title">Tell it the way you would tell a child</p>
-              <p className="hint">Say who speaks and what they say. Pauses and “um” are taken out, and each character gets their own voice. Up to {MAX_MINUTES} minutes.</p>
+              <p className="tell-title">Tap and tell your story</p>
+              <p className="hint">Any story, up to {MAX_MINUTES} minutes. We find the characters and give each one a voice.</p>
             </div>
           )}
         </>

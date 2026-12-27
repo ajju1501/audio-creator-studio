@@ -1,13 +1,15 @@
 import Link from 'next/link';
-import { Icon } from '../components/bits';
+import { Art, Icon, Logo, Ransom } from '../components/bits';
 import { Demo } from '../components/demo';
 import { Film } from '../components/film';
+import { Pile } from '../components/pile';
+import { Start } from '../components/start';
 import { NATIVE } from '../lib/client/words';
 import { LANGUAGES } from '../lib/types';
 import type { Language } from '../lib/types';
 
 const FILES = [
-  ['Final episode', 'Voices, music and effects, mixed and ready to publish.'],
+  ['Full episode', 'Voices, music and effects, mixed and ready to publish.'],
   ['Voices only', 'Clean speech for lip-sync and animation.'],
   ['Music only', 'The full score, the same length as the episode.'],
   ['Effects only', 'Wind, thunder and bells, already in place.'],
@@ -17,26 +19,28 @@ const FILES = [
 
 const WAVE = [22, 38, 64, 48, 80, 58, 34, 20, 46, 72, 92, 66, 40, 28, 54, 84, 70, 44, 24, 36, 62, 88, 74, 50, 30, 18, 42, 68, 56, 32, 48, 76, 60, 38, 26, 16];
 
+const TICKER = ['11 languages', 'No sign up', 'Original music', 'Every feeling', 'Free to try', 'Subtitles in 23'];
+
 export default function Page() {
   return (
     <div className="landing">
-      <header className="top">
-        <div className="wide">
-          <p className="brand">Audio Creator Studio</p>
-          <nav aria-label="On this page"><a href="#how">How it works</a><a href="#languages">Languages</a><a href="#files">Your files</a></nav>
-          <Link className="button main" href="/studio">Launch studio</Link>
+      <div className="poster">
+        <header className="top">
+          <div className="wide">
+            <p className="brand"><Logo /></p>
+            <nav aria-label="On this page"><a href="#film">Film</a><a href="#sample">Sample</a><a href="#how">How it works</a><a href="#languages">Languages</a></nav>
+            <Link className="button ink" href="/studio">Open studio</Link>
+          </div>
+        </header>
+        <div className="wide opening">
+          <h1><span className="unseen">Tell a story. Hear the whole cast.</span><Ransom text="Tell a" /><Ransom text="story" from={6} /><span className="strip" aria-hidden="true">Hear the whole cast.</span></h1>
+          <Pile />
         </div>
-      </header>
+        <div className="wide"><Start /></div>
+      </div>
+      <div className="ticker" aria-hidden="true"><div>{[0, 1, 2, 3].map((n) => <p key={n}>{TICKER.map((word) => <span key={word}>{word}</span>)}</p>)}</div></div>
 
       <main>
-        <section className="wide opening">
-          <h1>Tell a story.<br />Hear the whole cast.</h1>
-          <div>
-            <p className="lead">Speak it, paste it or upload it, in any of 11 languages. Grandmother sounds like a grandmother, the boy sounds like a boy, and Indian music plays behind them. Then download it for your YouTube video.</p>
-            <div className="row"><Link className="button main" href="/studio">Launch studio</Link><Link className="button" href="/studio?start=tell"><Icon name="mic" /> Tell a story</Link></div>
-          </div>
-        </section>
-
         <Film />
 
         <Demo />
@@ -60,10 +64,10 @@ export default function Page() {
         </section>
 
         <section className="wide how" id="how" aria-labelledby="how-title">
-          <h2 id="how-title">From story to episode in three steps</h2>
+          <h2 id="how-title">Three steps. That’s it.</h2>
           <ol>
             <li>
-              <h3>Bring your story</h3>
+              <h3>Drop your story</h3>
               <p>Tell it aloud, paste it, or upload text, Word or PDF. Plain stories are turned into dialogue. Notes to the editor are left out.</p>
               <div className="shot script-shot" aria-hidden="true">
                 <p data-dye="1"><b>Ramu</b> Then why did it leave the second one?</p>
@@ -72,7 +76,7 @@ export default function Page() {
               </div>
             </li>
             <li>
-              <h3>Check the cast</h3>
+              <h3>Meet the cast</h3>
               <p>The studio finds each character, picks a voice, and decides if a line is whispered, scared or happy. Change any voice, line or scene music before you make it.</p>
               <div className="shot cast-shot" aria-hidden="true">
                 <p data-dye="0"><b>Vasanti</b><span>Girl</span></p>
@@ -81,10 +85,10 @@ export default function Page() {
               </div>
             </li>
             <li>
-              <h3>Make it and download</h3>
+              <h3>Take it home</h3>
               <p>Every voice is listened to again for wrong words. Fix a line, make one more language, then take your files.</p>
               <div className="shot file-shot" aria-hidden="true">
-                <p><Icon name="save" /><b>Final episode</b><span>MP3</span></p>
+                <p><Icon name="save" /><b>Full episode</b><span>MP3</span></p>
                 <p><Icon name="save" /><b>Voices only</b><span>MP3</span></p>
                 <p><Icon name="save" /><b>Everything</b><span>ZIP</span></p>
               </div>
@@ -114,7 +118,8 @@ export default function Page() {
 
         <section className="wide closing">
           <h2>Whose story will you keep?</h2>
-          <Link className="button main" href="/studio">Launch studio</Link>
+          <Link className="button main" href="/studio">Make my episode</Link>
+          <Art name="bulb" />
         </section>
       </main>
       <footer className="wide"><span>Voices, listening and language by Sarvam AI</span><span>The voices are AI-generated.</span></footer>

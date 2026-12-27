@@ -39,6 +39,8 @@ export interface State {
   project: Project;
   have: ReadonlySet<ClipKey>;
   work: Work | null;
+  /** An episode is being made in one go. The screen shows its steps until it can be played. */
+  cooking: boolean;
   /** A problem with finding characters or translating, shown next to the button that started it. */
   workError: string;
   lines: Record<string, LineStatus>;
@@ -53,7 +55,7 @@ export interface State {
 }
 
 export const firstState: State = {
-  ready: false, project: emptyProject(), have: new Set(), work: null, workError: '', lines: {}, checking: null,
+  ready: false, project: emptyProject(), have: new Set(), work: null, cooking: false, workError: '', lines: {}, checking: null,
   renders: {}, rendering: null, renderError: '', packing: null, packError: '', notice: null, notSaving: false,
 };
 
@@ -160,13 +162,25 @@ export class Studio {
 
   /** From a script to an episode that can be played, in one go. Every choice can still be changed afterwards. */
   async makeEpisode(part = 1) {
-    if (!(await this.analyze(part))) return;
-    const { signal } = this.session;
-    await this.makeVoices();
-    const { project, have } = this.state;
-    if (signal.aborted || !this.version || linesToMake(project, this.version, have).length) return; // Stopped, or some lines failed.
-    this.notify('Your episode is ready. Press Play mix to hear it.');
+    if (this.state.work) return;
+    this.set({ cooking: true });
+    let finished = false;
+    try {
+      if (!(await this.analyze(part))) return;
+      const { signal } = this.session;
+      await this.makeVoices();
+      const { project, have } = this.state;
+      if (signal.aborted || !this.version || linesToMake(project, this.version, have).length) return; // Stopped, or some lines failed.
+      finished = true;
+      this.notify('Your episode is ready. Press play to hear it.');
+    } finally {
+      // Music and effects come last. The mix ends the cooking screen itself.
+      if (!finished || (!this.state.rendering && !this.nextRender())) this.showStudio();
+    }
   }
+
+  /** Leaves the cooking screen. Anything still running goes on. */
+  showStudio = () => { if (this.state.cooking) this.set({ cooking: false }); };
 
   open(episode: Episode, script: string) {
     this.newSession();
@@ -175,6 +189,7 @@ export class Studio {
 
   /** Opens a sample at once, then brings in its ready-made voices, first in Telugu and then in the other languages. */
   async openSample({ id, episode, script }: Sample) {
+    this.showStudio();
     this.open(episode, script);
     const { signal } = this.session;
     try {
@@ -205,7 +220,7 @@ export class Studio {
   startOver() {
     this.newSession();
     void this.deps.clips.remove([...this.state.have]);
-    this.set({ project: emptyProject(), have: new Set(), ...this.blank() });
+    this.set({ project: emptyProject(), have: new Set(), cooking: false, ...this.blank() });
     this.saveNow();
   }
 
@@ -554,6 +569,7 @@ export class Studio {
       if (!session.aborted) this.set({ renderError: messageOf(error) });
     }
     this.set({ rendering: null });
+    if (!this.state.work) this.showStudio();
     this.syncPlayer();
     this.renderSoon();
   }

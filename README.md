@@ -8,7 +8,7 @@
 
 [![Watch the 52-second demo film: paper cut-outs of a microphone, a megaphone and headphones, with the words Welcome to Audio Creator Studio](public/video/welcome.jpg)](https://audio-creator-studio.vercel.app/video/welcome.mp4)
 
-![The studio with a finished Telugu episode: voices, music and effects on a timeline](docs/studio.jpg)
+![The studio with a finished Telugu episode: voices, music and effects on a timeline, the cast beside it, and the player below](docs/studio.jpg)
 
 Built with [Sarvam AI](https://www.sarvam.ai) for the Sarvam Year-End Hackathon, December 2026.
 
@@ -29,7 +29,7 @@ Two sample stories play at once in four languages, without using any credits.
 
 | Tell a story aloud | Take every file you need |
 | --- | --- |
-| ![A microphone button with a choice of language, and a button to upload a voice note](docs/tell.jpg) | ![Downloads: final episode, voices, music, effects, ZIP and subtitles](docs/downloads.jpg) |
+| ![The home page: Tell a story, hear the whole cast, with a microphone button, a choice of language, and a button to upload a voice note](docs/tell.jpg) | ![The script beside the downloads: full episode, voices, music, sound effects and everything in a ZIP](docs/downloads.jpg) |
 
 ## How it uses Sarvam
 
@@ -75,7 +75,7 @@ You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/ke
 1. Copy `.env.example` to `.env` and add your key. The key stays on the server and is never sent to the browser.
 2. `npm install`
 3. `npm run build`
-4. `npm start`, then open http://localhost:3000. The home page shows what the app does; **Launch studio** opens the studio, where you can paste a script or upload up to three PDF, .docx or .txt files. A PDF can have up to 20 pages. The studio first reads the whole document: spoken lines are kept, notes and repeats are left out, and directions such as “frightened whisper” set how each line sounds. An episode holds up to 8,000 characters; a longer script, up to 60,000, is divided into parts at its scene breaks, and each character keeps the same voice in every part.
+4. `npm start`, then open http://localhost:3000. Start right on the home page, or press **Open studio**: tell a story, paste a script, or upload up to three PDF, .docx or .txt files. A PDF can have up to 20 pages. The studio first reads the whole document: spoken lines are kept, notes and repeats are left out, and directions such as “frightened whisper” set how each line sounds. An episode holds up to 8,000 characters; a longer script, up to 60,000, is divided into parts at its scene breaks, and each character keeps the same voice in every part.
 
 Scripts, edits and voices are saved in your browser. The server keeps finished results for up to a day, so the same line is not paid for twice. A recording is sent to Sarvam to be written down; the server keeps only the words, not the sound. A told story can be up to five minutes long.
 
@@ -85,7 +85,7 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ## Checks
 
-- `npm test` runs 136 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm test` runs 137 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
 - `npm run typecheck`
 
 ## Sample stories and voice test

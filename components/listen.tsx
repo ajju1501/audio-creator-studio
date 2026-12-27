@@ -5,12 +5,14 @@ import { changedSinceTranslation, languageCodes, linesOf, tally } from '../lib/c
 import type { Version } from '../lib/client/project';
 import type { FileKind, State } from '../lib/client/studio';
 import { count, studioClock } from '../lib/client/words';
-import { POINTS, guessTimeline, wavePath } from '../lib/client/waves';
+import type { Track } from '../lib/client/player';
+import { POINTS, guessTimeline, wavePath, wordAt } from '../lib/client/waves';
 import { LANGUAGES, SUBTITLE_LANGUAGES } from '../lib/types';
 import type { Language, SubtitleLanguage } from '../lib/types';
 import { Icon, Problem, Slider, Spinner } from './bits';
 import { player, studio, usePlayer } from './use-studio';
 import type { Question } from './use-studio';
+import { Words } from './words';
 
 const dyeOf = (version: Version, characterId: string) => version.episode.characters.findIndex((character) => character.id === characterId);
 
@@ -28,12 +30,11 @@ export function Clock() {
   return <>{studioClock(now)}</>;
 }
 
-/** The one gold button: makes what is missing, then plays. It is in the page and in the header, so it is always in reach. */
+/** Makes what is missing, or stops the work that is running. Playing belongs to the bar below. */
 export function MainAction({ state, version }: { state: State; version: Version }) {
-  const { project, have, work, renders } = state;
+  const { project, have, work } = state;
   const { language } = version.episode;
-  const { none, outdated, empty, total } = tally(project, version, have);
-  const playing = usePlayer((p) => p.playing);
+  const { none, outdated } = tally(project, version, have);
   const toMake = none + outdated;
   const failed = Object.entries(state.lines).filter(([ref, status]) => ref.startsWith(`${language}:`) && status.error).length;
   if (work && work.kind !== 'analyze') {
@@ -47,10 +48,38 @@ export function MainAction({ state, version }: { state: State; version: Version 
       </button>
     );
   }
+  return null;
+}
+
+/** The one player, always at the bottom of the screen. */
+export function PlayerBar({ state, version }: { state: State; version: Version }) {
+  const { track, duration } = useTiming(state, version);
+  const playing = usePlayer((p) => p.playing);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const move = () => bar.current?.style.setProperty('--at', String(player.position / duration));
+    move();
+    return player.subscribe(move);
+  }, [track, duration]);
+  if (!track) return null;
+  const jump = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.type === 'pointermove' && !event.buttons) return;
+    const area = event.currentTarget.getBoundingClientRect();
+    player.seek(((event.clientX - area.left) / area.width) * duration);
+  };
   return (
-    <button type="button" className="main" disabled={!renders[language]} onClick={() => (playing ? player.pause() : player.play())}>
-      {renders[language] || total === empty ? <Icon name={playing ? 'pause' : 'play'} /> : <Spinner />}{playing ? 'Pause' : 'Play mix'}
-    </button>
+    <div className="bar" role="region" aria-label="Player" ref={bar}>
+      <div className="wide">
+        <button type="button" className="round" aria-label={playing ? 'Pause' : 'Play episode'} onClick={() => (playing ? player.pause() : player.play())}><Icon name={playing ? 'pause' : 'play'} /></button>
+        <div className="bar-mid">
+          <NowSaying version={version} track={track} />
+          <div className="progress" aria-hidden="true" onPointerDown={jump} onPointerMove={jump}><i /></div>
+        </div>
+        <p className="clock"><Clock /> <span>/ {studioClock(duration)}</span></p>
+        <button type="button" className="only-icon again" aria-label="Back to the start" title="Back to the start" onClick={() => player.seek(0)}><Icon name="start" /></button>
+        <MainAction state={state} version={version} />
+      </div>
+    </div>
   );
 }
 
@@ -92,7 +121,7 @@ function Timeline({ state, version }: { state: State; version: Version }) {
               </g>
             ))}
           </svg>
-          <b>Voice{pending}</b>
+          <b>Voices{pending}</b>
         </div>
         <div className="track music"><svg viewBox={`0 0 ${POINTS} 100`} preserveAspectRatio="none">{shapes && <path d={shapes.music} />}</svg><b>Music{pending}</b></div>
         <div className="track effects"><svg viewBox={`0 0 ${POINTS} 100`} preserveAspectRatio="none">{shapes && <path d={shapes.effects} />}</svg>
@@ -133,38 +162,34 @@ function SceneChips({ state, version }: { state: State; version: Version }) {
   );
 }
 
-function NowSaying({ version }: { version: Version }) {
+function NowSaying({ version, track }: { version: Version; track: Track }) {
   const lineId = usePlayer((p) => p.lineId);
   const line = linesOf(version.episode).find((other) => other.id === lineId) ?? linesOf(version.episode)[0];
   const dye = line ? dyeOf(version, line.characterId) : -1;
+  const spoken = track.timeline.find((other) => other.lineId === lineId);
+  const word = usePlayer((p) => (spoken ? wordAt(spoken.text, spoken.start, spoken.end, p.position) : -1));
   if (!line || dye < 0) return null;
-  return <p className="now" data-dye={dye} lang={version.episode.language}><strong>{version.episode.characters[dye].name}</strong> {line.text}</p>;
+  return <p className="now" data-dye={dye} lang={version.episode.language}><strong>{version.episode.characters[dye].name}</strong><Words text={spoken?.text ?? line.text} now={word} /></p>;
 }
 
 export function Listen({ state, version }: { state: State; version: Version }) {
   const { project, have, renders, rendering, renderError, checking, work } = state;
   const { language } = version.episode;
   const track = renders[language]?.track;
-  const { duration } = useTiming(state, version);
   const { mix } = project;
   const { none, empty, outdated } = tally(project, version, have);
   const percent = (level: number) => (level ? `${Math.round(level * 100)}%` : 'Muted');
-  const playing = usePlayer((p) => p.playing);
   const making = work?.kind === 'make' && work.language === language ? work : null;
   return (
-    <section id="studio" aria-label="Listen and mix">
-      <div className="transport">
-        <button type="button" className="play" disabled={!track} onClick={() => (playing ? player.pause() : player.play())}><Icon name={playing ? 'pause' : 'play'} /> {playing ? 'Pause' : 'Play mix'}</button>
-        <button type="button" className="only-icon" disabled={!track} aria-label="Back to the start" title="Back to the start" onClick={() => player.seek(0)}><Icon name="start" /></button>
-        <p className="clock"><Clock /> <span>/ {!track && '~'}{studioClock(duration)}</span></p>
+    <section id="studio" aria-label="Listen">
+      <div className="deck">
+        <Timeline state={state} version={version} />
         <p className="status" role="status">
           {making ? <><Spinner /> Making voices, {making.done} of {making.total}{making.failed > 0 && `, ${making.failed} failed`}</>
-            : rendering === language ? <><Spinner /> {track ? 'Updating the mix' : 'Mixing voices, music and effects'}</> : ''}
+            : rendering === language ? <><Spinner /> {track ? 'Updating your episode' : 'Mixing voices, music and effects'}</> : ''}
         </p>
       </div>
-      <Timeline state={state} version={version} />
-      <SceneChips state={state} version={version} />
-      {track && <NowSaying version={version} />}
+      {version.episode.scenes.length > 1 && <SceneChips state={state} version={version} />}
       {track && (none + empty > 0 || outdated > 0) && (
         <p className="hint">
           {none + empty > 0 && `${count(none + empty, 'line')} without a voice ${none + empty === 1 ? 'is' : 'are'} left out. `}
@@ -172,13 +197,16 @@ export function Listen({ state, version }: { state: State; version: Version }) {
         </p>
       )}
       {renderError && <Problem action={<button type="button" onClick={studio.retryRender}>Try again</button>}>{renderError}</Problem>}
+      <details className="fold">
+        <summary>Sound levels</summary>
       <fieldset className="levels">
-        <legend className="unseen">Levels</legend>
+        <legend className="unseen">Sound levels</legend>
         <Slider icon="voice" label="Voice level" value={mix.voice} shown={percent(mix.voice)} min={0} max={1} step={0.05} onChange={(voice) => studio.setMix({ voice })} />
         <Slider icon="music" label="Music level" value={mix.music} shown={percent(mix.music)} min={0} max={1} step={0.05} onChange={(music) => studio.setMix({ music })} />
         <Slider icon="spark" label="Effects level" value={mix.effects} shown={percent(mix.effects)} min={0} max={1} step={0.05} onChange={(effects) => studio.setMix({ effects })} />
         <Slider label="Gap between lines" value={mix.gapSeconds} shown={`${mix.gapSeconds.toFixed(2)} s`} min={0} max={2} step={0.05} onChange={(gapSeconds) => studio.setMix({ gapSeconds })} />
       </fieldset>
+      </details>
       <CheckSummary version={version} checking={checking} />
     </section>
   );
@@ -220,8 +248,8 @@ export function Languages({ state, version, ask }: { state: State; version: Vers
     <section id="languages" aria-labelledby="languages-title">
       <div className="section-top">
         <div>
-          <h2 id="languages-title">Other languages</h2>
-          <p className="hint">Same story and characters, with voices and music for the new language. Read the text before you make the voices.</p>
+          <h2 id="languages-title">More languages</h2>
+          <p className="hint">Same story, same characters, new voices and music.</p>
         </div>
         {to && (
           <div className="row">
@@ -257,32 +285,30 @@ export function Download({ state, version }: { state: State; version: Version })
   const ready = Boolean(renders[language]);
   const blocked = !ready || Boolean(packing) || work?.kind === 'make';
   const files: { kind: FileKind; name: string; about: string }[] = [
-    { kind: 'mp3', name: 'Final episode', about: 'Voices, music and effects together. Music gets quieter under speech.' },
+    { kind: 'mp3', name: 'Full episode', about: 'Voices, music and effects, ready to post.' },
     { kind: 'voices', name: `${LANGUAGES[language]} voices only`, about: `For lip-sync. ${characters.map((character) => character.name).join(', ')}.` },
-    { kind: 'music', name: 'Music only', about: 'Original background music, the same length as the episode.' },
-    { kind: 'effects', name: 'Sound effects only', about: 'Wind, thunder, bells and other effects, already in place.' },
-    { kind: 'zip', name: 'Everything for video editing', about: 'The final MP3, a track for each character, music, effects and subtitles.' },
+    { kind: 'music', name: 'Music only', about: 'Original, the same length as the episode.' },
+    { kind: 'effects', name: 'Sound effects only', about: 'Wind, thunder and bells, already in place.' },
+    { kind: 'zip', name: 'Everything', about: 'A track for each character, music, effects and subtitles.' },
   ];
   return (
     <section id="downloads" aria-labelledby="download-title">
       <div className="section-top">
         <div>
-          <h2 id="download-title">Downloads</h2>
-          <p className="hint">Take the final episode, or keep voices, music and effects apart for your video editor.</p>
+          <h2 id="download-title">Take it home</h2>
+          <p className="hint">The full episode, or each part for your video editor.</p>
         </div>
       </div>
       <ul className="files">
         {files.map(({ kind, name, about }) => (
-          <li key={kind} data-first={kind === 'mp3' || undefined}>
-            <span className="file-icon"><Icon name={kind === 'music' ? 'music' : kind === 'voices' ? 'voice' : kind === 'effects' ? 'spark' : kind === 'zip' ? 'save' : 'play'} /></span>
+          <li key={kind} data-kind={kind}>
             <div><strong>{name}</strong>{!ready && <small>Not made yet</small>}<p>{about}</p></div>
-            <button type="button" className={kind === 'mp3' ? 'main' : ''} disabled={blocked} aria-label={`Download ${name}`} onClick={() => void studio.download(kind)}>
+            <button type="button" disabled={blocked} aria-label={`Download ${name}`} onClick={() => void studio.download(kind)}>
               {packing === kind ? <Spinner /> : <Icon name="save" />} {kind === 'zip' ? 'ZIP' : 'MP3'}
             </button>
           </li>
         ))}
         <li className="subtitles">
-          <span className="file-icon"><Icon name="text" /></span>
           <div><strong>Subtitles</strong>{!ready && <small>Not made yet</small>}
             <p>Timed to this episode, ready for YouTube. {subtitles === language ? 'Pick another language to reach more viewers.' : 'Translated by Sarvam. Ask someone who speaks it to read them first.'}</p>
           </div>

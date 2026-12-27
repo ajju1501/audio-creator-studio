@@ -7,8 +7,10 @@ import { speakerLabel, speakersFor } from '../lib/client/voices';
 import { ROLES, count } from '../lib/client/words';
 import { LANGUAGES, LIMITS } from '../lib/types';
 import type { Character, Language, Role, Voice } from '../lib/types';
-import { Field, Icon, Slider, Spinner } from './bits';
-import { studio } from './use-studio';
+import { Art, Field, Icon, Slider, Spinner } from './bits';
+import { studio, usePlayer } from './use-studio';
+
+const FACES = ['mic', 'phones', 'horn', 'tv', 'drum', 'speaker', 'clap', 'bulb'];
 
 function VoicePicker({ language, voice, onPick }: { language: Language; voice: Voice; onPick: (speaker: string) => void }) {
   const groups = [language, ...languageCodes.filter((code) => code !== language)];
@@ -31,17 +33,19 @@ function Person({ character, index, version, state }: { character: Character; in
   const lines = linesOf(episode).filter((line) => line.characterId === character.id);
   const first = lines.find((line) => line.text.trim());
   const busy = first && state.lines[lineRef(episode.language, first.id)]?.busy;
+  const inEpisode = usePlayer((player) => player.playing && lines.some((line) => line.id === player.lineId));
+  const speaking = inEpisode || lines.some((line) => state.lines[lineRef(episode.language, line.id)]?.busy === 'playing');
   const setVoice = (patch: Partial<Voice>) => studio.edit(setCharacter(character.id, { voice: { ...voice, ...patch } }));
   const name = character.name || 'Unnamed';
   return (
-    <li className="person" data-dye={index}>
+    <li className="person" data-dye={index} data-speaking={speaking || undefined}>
       <div className="person-top">
+        <span className="face"><Art name={FACES[index % FACES.length]} /></span>
         <p><strong>{name}</strong><span>{ROLES[character.role] ?? character.role}, {count(lines.length, 'line')}</span></p>
         {first && (
-          <button type="button" disabled={busy === 'making'} onClick={() => void studio.hearLine(first.id)}
+          <button type="button" className="only-icon hear" disabled={busy === 'making'} onClick={() => void studio.hearLine(first.id)}
             aria-label={busy === 'playing' ? `Stop ${name}` : `Hear ${name}`}>
             {busy === 'making' ? <Spinner /> : <Icon name={busy === 'playing' ? 'stop' : 'play'} />}
-            {busy === 'making' ? 'Making' : busy === 'playing' ? 'Stop' : 'Hear'}
           </button>
         )}
       </div>
@@ -76,7 +80,7 @@ export function Cast({ state, version }: { state: State; version: Version }) {
   return (
     <section id="cast" aria-labelledby="cast-title">
       <div className="section-top">
-        <div><h2 id="cast-title">Cast</h2><p className="hint">Press Hear to try a voice. Open a card to change it.</p></div>
+        <div><h2 id="cast-title">The cast</h2><p className="hint">Tap play to hear a voice. Tap its name to change it.</p></div>
       </div>
       <ul className="people">
         {characters.map((character, index) => <Person key={character.id} {...{ character, index, version, state }} />)}

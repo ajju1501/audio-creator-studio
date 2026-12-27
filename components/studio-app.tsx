@@ -1,19 +1,21 @@
 'use client';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { linesOf, tally } from '../lib/client/project';
 import type { Version } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
-import { speakerLabel } from '../lib/client/voices';
 import { NATIVE, count } from '../lib/client/words';
 import { SAMPLES } from '../lib/samples';
 import { LANGUAGES } from '../lib/types';
 import type { Language } from '../lib/types';
 import { Cast } from './cast';
-import { Download, Languages, Listen, MainAction, useTiming } from './listen';
-import { GrowingText, Icon } from './bits';
+import { Confetti } from './confetti';
+import { Cooking } from './cooking';
+import { Download, Languages, Listen, MainAction, PlayerBar, useTiming } from './listen';
+import { GrowingText, Icon, Logo } from './bits';
 import { Samples, ScriptBox } from './script-box';
 import { Scenes } from './scenes';
+import { Ask, Notices } from './shared';
 import { studio, useQuestion, useStudio } from './use-studio';
 
 function Hero({ state, version }: { state: State; version: Version }) {
@@ -22,7 +24,7 @@ function Hero({ state, version }: { state: State; version: Version }) {
   const { track, duration } = useTiming(state, version);
   const versions = Object.keys(project.versions) as Language[];
   const { none, outdated } = tally(project, version, state.have);
-  const finished = Boolean(track) && !state.work && none + outdated === 0; // Then the player just below has the play button.
+  const finished = Boolean(track) && !state.work && none + outdated === 0;
   return (
     <div className="hero">
       <div className="hero-top">
@@ -34,21 +36,19 @@ function Hero({ state, version }: { state: State; version: Version }) {
           ))}
           <a href="#languages"><Icon name="plus" /> Language</a>
         </div>
-        <ul className="cast-line">
-          {episode.characters.map((character, dye) => (
-            <li key={character.id} data-dye={dye}><strong>{character.name}</strong> <code>{speakerLabel(character.voice.speaker).split(',')[0]}</code></li>
-          ))}
-        </ul>
+        <p className="facts">{count(episode.scenes.length, 'scene')} · {count(linesOf(episode).length, 'line')} · {track ? '' : 'about '}{Math.round(duration)} seconds</p>
       </div>
-      <p className="facts">{count(episode.scenes.length, 'scene')}<i />{count(linesOf(episode).length, 'line')}<i /><code>{track ? '' : '~'}{Math.round(duration)}s</code></p>
-      <GrowingText className="title" lang={episode.language} value={episode.title} maxLength={120} aria-label="Episode title"
-        onChange={(event) => studio.edit((old) => ({ ...old, title: event.target.value.replace(/\n/g, ' ') }))} />
-      <div className="hero-end">
-        <p className="lead">{version.voiced
-          ? 'Your episode is ready to play. Change any line, voice or level, and download the files you need.'
-          : 'Check the cast and the lines below, then make the voices. Music and effects are added for you.'}</p>
-        <div className="row">{!finished && <MainAction state={state} version={version} />}<a className={finished ? 'button main' : 'button'} href="#downloads"><Icon name="save" /> Downloads</a></div>
+      <div className="title-row">
+        <GrowingText className="title" lang={episode.language} value={episode.title} maxLength={120} aria-label="Episode title"
+          onChange={(event) => studio.edit((old) => ({ ...old, title: event.target.value.replace(/\n/g, ' ') }))} />
+        {finished && <span className="scrawl">it’s ready!</span>}
       </div>
+      {!track && (state.work || none + outdated > 0) && (
+        <div className="hero-end">
+          <p className="lead">Meet the cast and check the lines, then make the voices. Music and effects are added for you.</p>
+          <MainAction state={state} version={version} />
+        </div>
+      )}
     </div>
   );
 }
@@ -59,13 +59,34 @@ export function StudioApp() {
   const { project, notice, ready, notSaving } = state;
   const version = project.active ? project.versions[project.active] : undefined;
   const opened = version && project.source;
+  const cooking = state.cooking || state.work?.kind === 'analyze';
+  const track = version && state.renders[version.episode.language]?.track;
+  const left = version ? tally(project, version, state.have) : null;
+  const finished = Boolean(track) && !state.work && !cooking && left!.none + left!.outdated === 0;
+  const fresh = useRef(false); // A new episode is on its way, so its arrival is celebrated. Opening a saved one is not.
+  const [party, setParty] = useState(false);
+  const starting = state.cooking || (state.work?.kind === 'make' && !version?.voiced);
+  useEffect(() => {
+    if (starting) fresh.current = true;
+    else if (!version && !state.work) fresh.current = false;
+    else if (finished && fresh.current) {
+      fresh.current = false;
+      setParty(true);
+    }
+  }, [starting, version, state.work, finished]);
+  useEffect(() => {
+    if (!party) return;
+    const timer = setTimeout(() => setParty(false), 2600);
+    return () => clearTimeout(timer);
+  }, [party]);
+  const [replacing, setReplacing] = useState(false); // The script box, open above the episode.
 
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => studio.dismissNotice(), notice.undo || notice.bad ? 12_000 : 6_000);
     return () => clearTimeout(timer);
   }, [notice]);
-  useEffect(() => { if (opened) window.scrollTo({ top: 0 }); }, [opened]);
+  useEffect(() => { if (opened) window.scrollTo({ top: 0 }); }, [opened, cooking]);
 
   // The landing page links here with a story to open.
   useEffect(() => {
@@ -81,87 +102,73 @@ export function StudioApp() {
   }, [ready, ask]);
 
   const newScript = () => ask({
-    title: 'Start a new script?', action: 'Start new script',
+    title: 'Start a new story?', action: 'Start new story',
     run: () => {
       studio.startOver();
-      requestAnimationFrame(() => document.getElementById('script')?.focus());
+      setReplacing(false);
     },
     text: version
       ? 'This clears the episode on screen: its script, your edits, every language and all voices. Download what you want to keep first.'
       : 'This clears the text in the script box.',
   });
 
+  const replace = () => {
+    setReplacing(true);
+    window.scrollTo({ top: 0 });
+  };
+  const saved = ready && (version || project.script.trim());
+
   return (
-    <div className="app" data-open={version ? true : undefined}>
+    <div className="app" data-open={(version && !cooking) || undefined}>
       <header className="top">
         <div className="wide">
-          <h1 className="brand"><Link href="/">Audio Creator Studio</Link></h1>
-          {version && (
-            <nav aria-label="On this page">
-              <a href="#studio">Studio</a><a href="#cast">Cast</a><a href="#downloads">Downloads</a><a href="#lines">Script</a><a href="#languages">Languages</a>
-            </nav>
+          <h1 className="brand"><Link href="/" aria-label="Audio Creator Studio, home"><Logo /></Link></h1>
+          {!cooking && saved && (
+            <div className="top-end">
+              <button type="button" onClick={newScript}><Icon name="plus" /> New story</button>
+              {version && <a className="button ink" href="#downloads"><Icon name="save" /> Download</a>}
+            </div>
           )}
-          <div className="top-end">
-            {ready && (version || project.script.trim()) && (
-              <button type="button" className="new-script" onClick={newScript}><Icon name="plus" /> New script</button>
-            )}
-            {version && <MainAction state={state} version={version} />}
-          </div>
         </div>
       </header>
 
-      {version ? (
+      {cooking ? <Cooking state={state} /> : version ? (
         <main className="wide work">
-          <ScriptBox state={state} ask={ask} onNew={newScript} />
-          <Hero state={state} version={version} />
-          <Listen state={state} version={version} />
-          <Cast state={state} version={version} />
-          <Download state={state} version={version} />
-          <Scenes state={state} version={version} />
+          <ScriptBox state={state} ask={ask} open={replacing} setOpen={setReplacing} />
+          <div className="stage">
+            <Hero state={state} version={version} />
+            <nav className="jump" aria-label="On this page"><a href="#lines">Script</a><a href="#cast">Cast</a><a href="#downloads">Download</a><a href="#languages">Languages</a></nav>
+            <Listen state={state} version={version} />
+          </div>
+          <div className="side">
+            <Cast state={state} version={version} />
+            <Download state={state} version={version} />
+          </div>
+          <Scenes state={state} version={version} onReplace={replace} />
           <Languages state={state} version={version} ask={ask} />
         </main>
       ) : (
         <main className="wide begin">
-          <div className="begin-top">
-            <h2>Start with a story</h2>
-            <p className="lead">Write it, upload it, or tell it aloud. You can check the cast and every line before any voice is made.</p>
-          </div>
+          <h2>What’s your story?</h2>
           <ScriptBox state={state} ask={ask} />
           <Samples state={state} ask={ask} />
         </main>
       )}
 
-      <footer className="wide">
-        <span>Built with Sarvam AI</span>
-        {ready && (version || project.script.trim()) && (
-          <span className={notSaving ? 'save bad' : 'save'} role={notSaving ? 'alert' : undefined}>
-            {notSaving ? 'Not saved: this browser is out of space or blocks saving' : 'Saved in this browser'}
-          </span>
-        )}
-      </footer>
-
-      <div className="notices" role="status">
-        {notice && (
-          <div className="notice" data-bad={notice.bad || undefined} key={notice.id}>
-            <p>{notice.text}</p>
-            {notice.undo && <button type="button" onClick={notice.undo}>Undo</button>}
-            <button type="button" onClick={studio.dismissNotice}>Close</button>
-          </div>
-        )}
-      </div>
-
-      <dialog ref={dialog} onClose={close} aria-labelledby="question-title">
-        {question && (
-          <>
-            <h2 id="question-title">{question.title}</h2>
-            <p>{question.text}</p>
-            <div className="row">
-              <button type="button" autoFocus onClick={close}>Keep my work</button>
-              <button type="button" className="danger" onClick={() => { const { run } = question; close(); run(); }}>{question.action}</button>
-            </div>
-          </>
-        )}
-      </dialog>
+      {!cooking && (
+        <footer className="wide">
+          <span>Built with Sarvam AI</span>
+          {saved && (
+            <span className={notSaving ? 'save bad' : 'save'} role={notSaving ? 'alert' : undefined}>
+              {notSaving ? 'Not saved: this browser is out of space or blocks saving' : 'Saved in this browser'}
+            </span>
+          )}
+        </footer>
+      )}
+      {version && !cooking && <PlayerBar state={state} version={version} />}
+      {party && <Confetti />}
+      <Notices notice={cooking ? null : notice} />
+      <Ask {...{ question, dialog, close }} />
     </div>
   );
 }

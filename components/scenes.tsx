@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clipKey, clipState, linesOf, setLine, setScene } from '../lib/client/project';
 import type { Version } from '../lib/client/project';
 import { lineRef } from '../lib/client/studio';
@@ -25,6 +25,7 @@ function Row({ state, version, scene, line, number, original, onAdd, canAdd }: R
   const speaking = usePlayer((player) => player.playing && player.lineId === line.id);
   const dye = episode.characters.findIndex((character) => character.id === line.characterId);
   const label = `line ${number}`;
+  const [more, setMore] = useState(false);
   const word = status?.busy === 'making' ? 'Making' : clip === 'outdated' ? 'Out of date' : clip === 'current' ? 'Ready' : clip === 'empty' ? 'No text' : version.voiced ? 'Not made yet' : '';
   return (
     <li className="line" data-dye={dye} data-speaking={speaking || undefined} aria-current={speaking || undefined}>
@@ -55,32 +56,37 @@ function Row({ state, version, scene, line, number, original, onAdd, canAdd }: R
       </div>
       <div className="line-tools">
         {word && word !== 'Ready' && <span className="clip" data-clip={status?.busy ? 'busy' : clip}>{word}</span>}
-        <button type="button" className="quiet" disabled={status?.busy === 'making' || clip === 'empty'} onClick={() => void studio.hearLine(line.id)}
+        <button type="button" className="only-icon hear" disabled={status?.busy === 'making' || clip === 'empty'} onClick={() => void studio.hearLine(line.id)}
           aria-label={status?.busy === 'playing' ? `Stop ${label}` : `Hear ${label}`}>
-          {status?.busy === 'making' ? <Spinner /> : <Icon name={status?.busy === 'playing' ? 'stop' : 'play'} />}{status?.busy === 'playing' ? 'Stop' : 'Hear'}
+          {status?.busy === 'making' ? <Spinner /> : <Icon name={status?.busy === 'playing' ? 'stop' : 'play'} />}
         </button>
         <select value={line.emotion ?? ''} aria-label={`How to say ${label}`} title="How to say it"
           onChange={(event) => studio.edit(setLine(line.id, { emotion: (event.target.value || undefined) as Emotion | undefined }))}>
           <option value="">Normal</option>
           {EMOTIONS.map((emotion) => <option key={emotion} value={emotion}>{EMOTION_NAMES[emotion]}</option>)}
         </select>
-        <select value={line.effect ?? ''} aria-label={`Sound effect for ${label}`}
-          onChange={(event) => studio.edit(setLine(line.id, { effect: (event.target.value || undefined) as Effect | undefined }))}>
-          <option value="">No effect</option>
-          {EFFECTS.map((effect) => <option key={effect} value={effect}>{EFFECT_NAMES[effect]}</option>)}
-        </select>
-        {clip === 'current' && !flagged && (
-          <button type="button" className="quiet only-icon" disabled={Boolean(status?.busy)} onClick={() => void studio.makeAgain(line.id)}
-            aria-label={`Make ${label} again`} title="Make this voice again"><Icon name="again" /></button>
-        )}
-        <button type="button" className="quiet only-icon" disabled={!canAdd} onClick={onAdd} aria-label={`Add a line after ${label}`} title="Add a line below"><Icon name="plus" /></button>
-        <button type="button" className="quiet only-icon" onClick={() => studio.deleteLine(scene.id, line)} aria-label={`Delete ${label}`} title="Delete this line"><Icon name="bin" /></button>
+        <button type="button" className="quiet only-icon" aria-expanded={more} onClick={() => setMore(!more)} aria-label={`More for ${label}`} title="More"><Icon name="more" /></button>
       </div>
+      {more && (
+        <div className="line-more">
+          <select value={line.effect ?? ''} aria-label={`Sound effect for ${label}`}
+            onChange={(event) => studio.edit(setLine(line.id, { effect: (event.target.value || undefined) as Effect | undefined }))}>
+            <option value="">No effect</option>
+            {EFFECTS.map((effect) => <option key={effect} value={effect}>{EFFECT_NAMES[effect]}</option>)}
+          </select>
+          {clip === 'current' && !flagged && (
+            <button type="button" className="quiet" disabled={Boolean(status?.busy)} onClick={() => void studio.makeAgain(line.id)}
+              aria-label={`Make ${label} again`} title="Make this voice again"><Icon name="again" /> New take</button>
+          )}
+          <button type="button" className="quiet" disabled={!canAdd} onClick={onAdd} aria-label={`Add a line after ${label}`} title="Add a line below"><Icon name="plus" /> Add line</button>
+          <button type="button" className="quiet" onClick={() => studio.deleteLine(scene.id, line)} aria-label={`Delete ${label}`} title="Delete this line"><Icon name="bin" /> Delete</button>
+        </div>
+      )}
     </li>
   );
 }
 
-export function Scenes({ state, version }: { state: State; version: Version }) {
+export function Scenes({ state, version, onReplace }: { state: State; version: Version; onReplace: () => void }) {
   const { episode } = version;
   const added = useRef('');
   const source = state.project.source;
@@ -101,7 +107,8 @@ export function Scenes({ state, version }: { state: State; version: Version }) {
   return (
     <section id="lines" aria-labelledby="lines-title">
       <div className="section-top">
-        <div><h2 id="lines-title">Script</h2><p className="hint">Change any words, speaker, feeling or effect. Only the lines you change need a new voice.</p></div>
+        <div><h2 id="lines-title">The script</h2><p className="hint">Change any words, voice or feeling. Only changed lines need a new voice.</p></div>
+        <button type="button" className="quiet" onClick={onReplace}><Icon name="text" /> Use another script</button>
       </div>
       {originals && !version.voiced && (
         <p className="review">Read the {LANGUAGES[episode.language]} text and fix anything that sounds wrong. The original is under each line. No voices have been made yet.</p>

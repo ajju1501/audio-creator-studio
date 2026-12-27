@@ -62,3 +62,12 @@ export function guessTimeline(episode: Episode, gapSeconds: number): { timeline:
   });
   return { timeline, duration: at + 1.5 };
 }
+
+/** Which word is being said, counted from 0, or -1 outside the line. A close guess: longer words take longer to say. */
+export function wordAt(text: string, start: number, end: number, now: number): number {
+  if (now < start || now >= end) return -1;
+  const sizes = text.trim().split(/\s+/).map((word) => [...word].length + 1);
+  let left = ((now - start) / (end - start)) * sizes.reduce((sum, size) => sum + size, 0);
+  const at = sizes.findIndex((size) => (left -= size) < 0);
+  return at < 0 ? sizes.length - 1 : at;
+}

@@ -7,13 +7,14 @@ import { audioEngine } from '../lib/client/audio';
 import { Player } from '../lib/client/player';
 import type { Track } from '../lib/client/player';
 import { DEFAULT_MIX, linesOf } from '../lib/client/project';
-import { POINTS, guessTimeline, wavePath, wavesOf } from '../lib/client/waves';
+import { POINTS, guessTimeline, wavePath, wavesOf, wordAt } from '../lib/client/waves';
 import { NATIVE, studioClock } from '../lib/client/words';
 import { SAMPLES } from '../lib/samples';
 import type { Pack } from '../lib/samples';
 import type { Episode, Language } from '../lib/types';
 import { LANGUAGES } from '../lib/types';
 import { Icon, Spinner } from './bits';
+import { Words } from './words';
 
 const SAMPLE = SAMPLES[0];
 const READY: Language[] = ['te-IN', 'hi-IN', 'ta-IN', 'en-IN'];
@@ -81,6 +82,8 @@ export function Demo() {
     music: wavePath(take.track.waves.music),
   }, [take, duration]);
   const line = linesOf(shown).find((other) => other.id === speaking) ?? linesOf(shown)[0];
+  const spoken = take?.track.timeline.find((other) => other.lineId === speaking);
+  const word = pick(() => (spoken ? wordAt(line.text, spoken.start, spoken.end, player.position) : -1));
   const dye = (id: string) => shown.characters.findIndex((character) => character.id === id);
   const x = (at: number) => (at / duration) * POINTS;
 
@@ -106,7 +109,8 @@ export function Demo() {
   };
 
   return (
-    <section className="wide demo" aria-label="Listen to a sample episode">
+    <section className="wide demo" id="sample" aria-labelledby="sample-title">
+      <h2 id="sample-title">Press play. Switch language.</h2>
       <div className="demo-box">
         <div className="demo-top">
           <button type="button" className="play" onClick={toggle}>
@@ -122,7 +126,7 @@ export function Demo() {
           </div>
         </div>
         <p className="demo-line" data-dye={dye(line.characterId)} lang={shown.language}>
-          <strong>{shown.characters[dye(line.characterId)].name}</strong>{line.text}
+          <strong>{shown.characters[dye(line.characterId)].name}</strong><Words text={line.text} now={word} />
         </p>
         <div className="timeline" ref={lanes} data-ready={take ? true : undefined} onPointerDown={jump} onPointerMove={jump} aria-hidden="true">
           <div className="tracks">

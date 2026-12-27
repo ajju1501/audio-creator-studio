@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guessTimeline, peaksOf, wavePath } from '../../lib/client/waves';
+import { guessTimeline, peaksOf, wavePath, wordAt } from '../../lib/client/waves';
 import { studioClock } from '../../lib/client/words';
 import { SAMPLES } from '../../lib/samples';
 
@@ -28,3 +28,14 @@ test('the guessed timing keeps the order of the lines without overlaps', () => {
 });
 
 test('the studio clock shows tenths', () => assert.deepEqual([0, 9.96, 72.4, 600].map(studioClock), ['00:00.0', '00:09.9', '01:12.4', '10:00.0']));
+
+test('the lit word moves through the line in order, and only while it is spoken', () => {
+  const at = (now: number) => wordAt('Who ate the moon?', 2, 4, now);
+  assert.equal(at(1.9), -1);
+  assert.equal(at(2), 0);
+  assert.equal(at(3.99), 3);
+  assert.equal(at(4), -1);
+  const steps = Array.from({ length: 200 }, (_, i) => at(2 + i / 100));
+  assert.deepEqual([...new Set(steps)], [0, 1, 2, 3]);
+  assert.deepEqual(steps, steps.toSorted((a, b) => a - b));
+});

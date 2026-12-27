@@ -1,6 +1,6 @@
 'use client';
 import { useLayoutEffect, useRef } from 'react';
-import type { ReactNode, TextareaHTMLAttributes } from 'react';
+import type { CSSProperties, ReactNode, TextareaHTMLAttributes } from 'react';
 
 const SHAPES = {
   play: <path d="M7 4.5v15l12-7.5z" />,
@@ -17,6 +17,7 @@ const SHAPES = {
   start: <path d="M5 5h2v14H5zm14 0v14L8.500 12z" />,
   again: <path d="M12 5a7 7 0 1 0 6.7 9h-2.1A5 5 0 1 1 12 7c1.4 0 2.6.6 3.5 1.5L13 11h7V4l-3 3a7 7 0 0 0-5-2z" />,
   plus: <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" />,
+  more: <path d="M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />,
   bin: <path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.5v-8zm2.5 0v8H14v-8z" fillRule="evenodd" />,
 } as const;
 
@@ -57,3 +58,20 @@ export function Slider({ icon, label, value, shown, min, max, step, onChange }: 
 export function Problem({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return <div className="problem" role="alert"><p>{children}</p>{action}</div>;
 }
+
+export const Logo = () => <span className="logo"><span>Audio</span> <span>Creator</span> <span>Studio</span></span>;
+
+/** Letters cut out of magazines. Read aloud by the heading around it, not letter by letter. */
+export const Ransom = ({ text, from = 0 }: { text: string; from?: number }) => (
+  <span className="ransom" aria-hidden="true">{[...text].map((letter, i) => (letter === ' ' ? <i key={i} /> : <b key={i} style={{ '--n': from + i } as CSSProperties}>{letter}</b>))}</span>
+);
+
+const RAYS = Array.from({ length: 40 }, (_, i) => {
+  const r = i % 2 ? 76 : 100;
+  const a = (i * Math.PI) / 20;
+  return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
+}).join(' ');
+export const Burst = () => <svg className="burst" viewBox="-100 -100 200 200" aria-hidden="true"><polygon points={RAYS} /></svg>;
+
+/** Our own paper cut-outs, in public/art. They only decorate. */
+export const Art = ({ name, className = '' }: { name: string; className?: string }) => <img className={`art ${className}`} src={`/art/${name}.webp`} alt="" draggable={false} />;
