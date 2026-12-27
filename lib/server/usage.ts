@@ -76,7 +76,7 @@ function rupeesFrom(name: string, fallback: number) {
   const value = Number(raw);
   return Number.isFinite(value) && value >= 0 ? value : fallback; // A typo must not remove the cap.
 }
-export const dailyCap = () => rupeesFrom('DAILY_SPEND_CAP_RUPEES', 50);
+export const dailyCap = () => rupeesFrom('DAILY_SPEND_CAP_RUPEES', 150);
 export const visitorCap = () => rupeesFrom('VISITOR_DAILY_CAP_RUPEES', 25);
 
 const TOTAL = 'total';
