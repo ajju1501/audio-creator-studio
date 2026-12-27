@@ -33,7 +33,7 @@ You need Node.js 22.9 or newer and a [Sarvam API key](https://indus.sarvam.ai/ke
 1. Copy `.env.example` to `.env` and add your key. The key stays on the server and is never sent to the browser.
 2. `npm install`
 3. `npm run build`
-4. `npm start`, then open http://localhost:3000. The home page shows what the app does; **Launch studio** opens the studio, where you can paste a script or upload up to three PDF, .docx or .txt files. A PDF can have up to 10 pages.
+4. `npm start`, then open http://localhost:3000. The home page shows what the app does; **Launch studio** opens the studio, where you can paste a script or upload up to three PDF, .docx or .txt files. A PDF can have up to 10 pages. An episode holds up to 6,000 characters; a longer script, up to 60,000, is divided into parts at its scene breaks, and each character keeps the same voice in every part.
 
 Scripts, edits and voices are saved in your browser. The server keeps finished results for up to a day, so the same line is not paid for twice.
 

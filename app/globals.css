@@ -172,6 +172,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25re
 .reading { display: flex; align-items: center; gap: 0.5rem; }
 .reading .link { margin-left: 0.25rem; }
 .files { overflow-wrap: anywhere; }
+.parts { display: grid; gap: 0.625rem; padding: 0.875rem 1rem; border: 1px solid var(--edge); border-radius: var(--radius); }
+.parts select { width: 100%; text-overflow: ellipsis; }
+.next-part { border-color: var(--gold); color: var(--gold-up); }
 .count { font: 0.875rem var(--code); color: var(--soft); }
 .count.over { color: var(--alarm); }
 .script-go { display: flex; flex-wrap: wrap; align-items: end; gap: 0.625rem; }

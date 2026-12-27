@@ -1,12 +1,13 @@
 'use client';
 import { flushSync } from 'react-dom';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { languageCodes } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
 import { MAX_FILES, readScripts } from '../lib/client/files';
 import { chatPrompt, count, suggestLanguage } from '../lib/client/words';
+import { LONGEST_SCRIPT, splitScript } from '../lib/parts';
 import { SAMPLES } from '../lib/samples';
-import { LANGUAGES, LIMITS } from '../lib/types';
+import { LANGUAGES } from '../lib/types';
 import type { Language } from '../lib/types';
 import { Field, Icon, Problem, Spinner } from './bits';
 import { studio } from './use-studio';
@@ -25,7 +26,11 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   const [reading, setReading] = useState<{ stop: AbortController; what: string } | null>(null);
   const [copied, setCopied] = useState('');
   const length = [...script.trim()].length;
-  const over = length - LIMITS.scriptChars;
+  const over = length - LONGEST_SCRIPT;
+  const parts = useMemo(() => (over > 0 ? [script] : splitScript(script)), [script, over]);
+  const [picked, setPicked] = useState<number | null>(null); // The part to open next. Usually the one after the part on screen.
+  const part = Math.min(picked ?? (hasEpisode && project.part ? project.part + 1 : 1), parts.length);
+  const next = hasEpisode && project.part && project.part < parts.length ? project.part + 1 : null;
   const suggested = suggestLanguage(script, language);
   const busy = work?.kind === 'analyze';
   const locked = busy || Boolean(reading);
@@ -43,18 +48,18 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
   };
 
   const openFiles = async (list: FileList | null) => {
-    const picked = [...(list ?? [])]; // Copied first: clearing the picker empties its list.
+    const chosen = [...(list ?? [])]; // Copied first: clearing the picker empties its list.
     if (picker.current) picker.current.value = '';
-    if (!picked.length || locked) return;
+    if (!chosen.length || locked) return;
     setFileError('');
     setOpen(true);
-    if (inBox.length + picked.length > MAX_FILES) {
+    if (inBox.length + chosen.length > MAX_FILES) {
       return setFileError(`One episode can use up to ${MAX_FILES} files. ${inBox.length ? `You can add ${MAX_FILES - inBox.length} more.` : 'Pick fewer files.'}`);
     }
     const stop = new AbortController();
-    setReading({ stop, what: picked.length > 1 ? count(picked.length, 'file') : picked[0].name });
+    setReading({ stop, what: chosen.length > 1 ? count(chosen.length, 'file') : chosen[0].name });
     try {
-      const { text, names, problems } = await readScripts(picked, stop.signal);
+      const { text, names, problems } = await readScripts(chosen, stop.signal);
       if (studio.getState().project.script !== script) return; // A new script was started meanwhile.
       setFileError(problems.join(' '));
       if (!text) return;
@@ -62,6 +67,7 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
       studio.setScript(whole);
       matchLanguage(whole);
       setFiles([...inBox, ...names]);
+      if (!adding) setPicked(1);
       const fromPdf = names.some((name) => /\.pdf$/i.test(name)) ? ' Check the text: a letter in a PDF can be misread.' : '';
       studio.notify(`${names.join(', ')} ${names.length > 1 ? 'are' : 'is'} in the script box.${fromPdf}`, script.trim() && script !== whole
         ? { undo: () => { studio.setScript(script); studio.setScriptLanguage(language); setFiles(inBox); studio.dismissNotice(); } } : {});
@@ -78,9 +84,19 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
     box.current?.select(); // Pasting replaces the old text.
   };
 
-  const find = () => {
-    const run = () => void studio.analyze().then(() => { if (!studio.getState().workError) setOpen(false); });
+  const find = (number: number) => {
+    const run = () => void studio.analyze(number).then(() => {
+      if (studio.getState().workError) return setOpen(true);
+      setOpen(false);
+      setPicked(null);
+    });
     if (!hasEpisode) return run();
+    if (project.part && number > 1) {
+      return ask({
+        title: `Open part ${number}?`, action: `Open part ${number}`, run,
+        text: `It takes the place of part ${project.part} on screen, with its edits, languages and voices. Download part ${project.part} first if you want to keep it. Characters you have already met keep their voices.`,
+      });
+    }
     ask({
       title: 'Start a new episode?', action: 'Use this script', run,
       text: 'This replaces the episode on screen: its cast, your edits, every language and the voices made so far. Download what you want to keep first.',
@@ -112,16 +128,19 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
       }}>
       <input ref={picker} type="file" multiple accept=".txt,.docx,.pdf,text/plain,application/pdf" hidden aria-label="Script files" onChange={(event) => void openFiles(event.target.files)} />
       <div className="script-head">
-        <label className="script-label" htmlFor={unfolded ? 'script' : undefined}>{hasEpisode ? 'Use another script' : 'Your script'}</label>
+        <label className="script-label" htmlFor={unfolded ? 'script' : undefined}>{!hasEpisode ? 'Your script' : next || (project.part && parts.length > 1) ? `Part ${project.part} of ${parts.length}` : 'Use another script'}</label>
         {onNew && !unfolded && <button type="button" className="new-here" onClick={onNew}><Icon name="plus" /> New script</button>}
         {unfolded ? (
           <div className="row">
             {upload}
-            {length > 0 && <button type="button" className="quiet" disabled={locked} onClick={() => { studio.setScript(''); setFiles([]); setFileError(''); box.current?.focus(); }}>Clear</button>}
+            {length > 0 && <button type="button" className="quiet" disabled={locked} onClick={() => { studio.setScript(''); setFiles([]); setPicked(null); setFileError(''); box.current?.focus(); }}>Clear</button>}
             {hasEpisode && !locked && <button type="button" className="quiet" onClick={() => { setOpen(false); setFileError(''); }}>Close</button>}
           </div>
         ) : (
-          <div className="row"><button type="button" onClick={paste}><Icon name="plus" /> Paste script</button>{upload}</div>
+          <div className="row">
+            {next && <button type="button" className="next-part" disabled={Boolean(work)} onClick={() => find(next)}>Open part {next}</button>}
+            <button type="button" onClick={paste}><Icon name="plus" /> Paste script</button>{upload}
+          </div>
         )}
       </div>
       {unfolded && (
@@ -140,20 +159,30 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
           {inBox.length > 0 && <p className="hint files">From {inBox.join(', ')}{full && `. That is the most files for one episode.`}</p>}
           <div className="script-tools">
             <p id="script-count" className={over > 0 ? 'count over' : 'count'}>
-              {length.toLocaleString('en-IN')} of {LIMITS.scriptChars.toLocaleString('en-IN')} characters
+              {length.toLocaleString('en-IN')} of {LONGEST_SCRIPT.toLocaleString('en-IN')} characters
               {over > 0 && `. Remove ${over.toLocaleString('en-IN')} to continue.`}
             </p>
             <button type="button" className="link" onClick={() => void copyPrompt()}>Copy a prompt for ChatGPT or Claude</button>
           </div>
           <p className="hint" role="status">{copied}</p>
+          {parts.length > 1 && (
+            <div className="parts">
+              <p>This script is long, so it becomes {parts.length} episodes. Make them one at a time. Nothing is cut, and each character keeps the same voice.</p>
+              <Field label="Part to make">
+                <select value={part} disabled={locked} onChange={(event) => setPicked(Number(event.target.value))}>
+                  {parts.map((text, i) => <option key={i} value={i + 1}>Part {i + 1} of {parts.length}: {[...text.split('\n')[0]].slice(0, 40).join('')}</option>)}
+                </select>
+              </Field>
+            </div>
+          )}
           <div className="script-go">
             <Field label="Script language">
               <select value={language} disabled={busy} onChange={(event) => studio.setScriptLanguage(event.target.value as Language)}>
                 {languageCodes.map((code) => <option key={code} value={code}>{LANGUAGES[code]}</option>)}
               </select>
             </Field>
-            <button type="button" className="main" disabled={!length || over > 0 || Boolean(work) || Boolean(reading)} onClick={find}>
-              {busy ? <><Spinner /> Reading</> : 'Find characters'}
+            <button type="button" className="main" disabled={!length || over > 0 || Boolean(work) || Boolean(reading)} onClick={() => find(part)}>
+              {busy ? <><Spinner /> Reading</> : parts.length > 1 ? `Find characters in part ${part}` : 'Find characters'}
             </button>
             {busy && <button type="button" onClick={studio.cancel}>Cancel</button>}
           </div>
@@ -163,7 +192,7 @@ export function ScriptBox({ state, ask, onNew }: { state: State; ask: (question:
             </p>
           )}
           <p className="hint" role="status">{busy ? 'Finding the characters, scenes and moods. A long script can take a minute.' : ''}</p>
-          {workError && !busy && <Problem action={<button type="button" onClick={find}>Try again</button>}>{workError}</Problem>}
+          {workError && !busy && <Problem action={<button type="button" onClick={() => find(part)}>Try again</button>}>{workError}</Problem>}
         </>
       )}
     </section>

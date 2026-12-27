@@ -7,9 +7,10 @@ import type { AudioEngine } from './audio';
 import type { Player, Track } from './player';
 import {
   addReady, addTake, addTranslation, clipKey, clipState, editEpisode, emptyProject, insertLine, isListenable, linesOf, linesToMake,
-  openEpisode, playableEpisode, playableKey, removeLine, removeVersion, renderSignature, takeNumber, usedKeys, voiceOf,
+  openEpisode, openPart, playableEpisode, playableKey, removeLine, removeVersion, renderSignature, takeNumber, usedKeys, voiceOf,
 } from './project';
 import type { ClipKey, Project, SavedCheck, Version } from './project';
+import { splitScript } from '../parts';
 import { runQueue } from './queue';
 import { joinVoices, wavesOf } from './waves';
 import type { ClipStore } from './storage';
@@ -132,11 +133,16 @@ export class Studio {
   setScript(script: string) { this.set({ project: { ...this.state.project, script }, workError: '' }); }
   setScriptLanguage(scriptLanguage: Language) { this.set({ project: { ...this.state.project, scriptLanguage }, workError: '' }); }
 
-  async analyze() {
+  /** Finds the characters. A script too long for one episode is read one part at a time, counted from 1. */
+  async analyze(part = 1) {
     const { script, scriptLanguage: language } = this.state.project;
+    const parts = splitScript(script);
     await this.longJob({ kind: 'analyze' }, async (signal) => {
-      const episode = await this.deps.api.analyze({ script: script.trim(), language }, signal);
-      if (!signal.aborted) this.open(episode, script);
+      const episode = await this.deps.api.analyze({ script: parts[part - 1] ?? parts[0], language }, signal);
+      if (signal.aborted) return;
+      if (parts.length === 1) return this.open(episode, script);
+      this.newSession();
+      this.set({ project: openPart({ ...this.state.project, script }, episode, part), ...this.blank() });
     });
   }
 

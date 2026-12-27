@@ -2,6 +2,7 @@
 // the words themselves are always checked against, and copied from, the author's script.
 import { randomBytes } from 'node:crypto';
 import { castVoices } from '../casting';
+import { HEADING } from '../parts';
 import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../types';
 import type { Effect, Episode, Language, Mood, Role, Scene } from '../types';
 import { cacheKey, readCache, writeCache } from './cache';
@@ -205,7 +206,6 @@ function parseReply(reply: string): { data: Record<string, unknown>; cut: boolea
   return null;
 }
 
-const HEADING = /^(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?)?[ \t#*_[(]*(?:scene|दृश्य|सीन|प्रवेश|దృశ్యం|సన్నివేశం|సీన్|காட்சி|ದೃಶ್ಯ|രംഗം|দৃশ্য|દ્રશ્ય|દૃશ્ય|ਦ੍ਰਿਸ਼|ଦୃଶ୍ୟ)[ \t]*[-#]?[ \t]*(?:\p{Nd}+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)(?![\p{L}\p{M}\p{Nd}])([^\n]*)$/gimu;
 
 /** If the author numbered the scenes, those are the scenes, however the model grouped the lines. */
 function splitAtHeadings(scenes: DraftScene[], script: string): DraftScene[] {

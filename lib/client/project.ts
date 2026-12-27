@@ -1,6 +1,7 @@
 // Pure project logic: what is saved, which clips are current, and every edit. No browser APIs here.
+import { castVoices, person } from '../casting';
 import { EFFECTS, LANGUAGES, LIMITS, MOODS } from '../types';
-import type { Character, CheckResult, Episode, Language, Line, MixOptions, Scene, TimedLine, Voice } from '../types';
+import type { Character, CheckResult, Episode, Language, Line, MixOptions, Role, Scene, TimedLine, Voice } from '../types';
 
 /** A clip is stored under everything that changes its sound, so undoing an edit brings the old clip back for free. */
 export type ClipKey = string;
@@ -28,6 +29,10 @@ export interface Project {
   /** How many times "Make again" was used, by the key of the first take. */
   takes: Record<ClipKey, number>;
   checks: Record<ClipKey, SavedCheck>;
+  /** For a script too long for one episode: which part is open, from 1. */
+  part?: number;
+  /** The voice of every character met in the parts so far, by name. */
+  cast?: Record<string, Voice>;
 }
 
 export const DEFAULT_MIX: MixOptions = { voice: 1, music: 0.35, effects: 0.6, gapSeconds: 0.45 };
@@ -198,6 +203,30 @@ export function openEpisode(project: Project, episode: Episode, script = project
   };
 }
 
+const nameOf = (name: string) => name.normalize('NFC').trim().toLowerCase();
+
+/** Opens one part of a long script. From the second part on, the title and every known voice carry over. */
+export function openPart(project: Project, episode: Episode, part: number): Project {
+  const before = project.source ? project.versions[project.source]?.episode : undefined;
+  const goesOn = part > 1 && project.part !== undefined && before?.language === episode.language;
+  const known = new Map(goesOn ? Object.entries(project.cast ?? {}) : []);
+  if (goesOn) for (const { name, voice } of before.characters) known.set(nameOf(name), voice);
+  const used = new Set([...known.values()].map((voice) => person(voice.speaker)));
+  const characters = episode.characters.map((character) => {
+    let voice = known.get(nameOf(character.name));
+    if (!voice) { // Someone new must not sound like someone we know.
+      voice = used.has(person(character.voice.speaker))
+        ? castVoices(new Array<Role>(LIMITS.characters).fill(character.role), episode.language).find(({ speaker }) => !used.has(person(speaker))) ?? character.voice
+        : character.voice;
+      if (goesOn) used.add(person(voice.speaker));
+    }
+    known.set(nameOf(character.name), voice);
+    return { ...character, voice };
+  });
+  const title = goesOn ? `${before.title.replace(/ \(\d+\)$/, '')} (${part})` : episode.title;
+  return { ...openEpisode(project, { ...episode, title, characters }), part, cast: Object.fromEntries(known) };
+}
+
 export function editEpisode(project: Project, language: Language, change: (episode: Episode) => Episode): Project {
   const version = project.versions[language];
   if (!version) return project;
@@ -270,6 +299,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
+const isVoice = (voice: unknown): voice is Voice => isRecord(voice) && isText(voice.speaker) && isNumber(voice.pace) && isNumber(voice.pitch);
+
 /** True if the value can be shown and edited safely. Used for saved work and for server replies. */
 export function isEpisode(value: unknown): value is Episode {
   if (!isRecord(value) || !isText(value.title) || !isLanguage(value.language)) return false;
@@ -277,8 +308,7 @@ export function isEpisode(value: unknown): value is Episode {
   const people = new Set<string>();
   for (const character of value.characters) {
     if (!isRecord(character) || !isText(character.id) || !isText(character.name) || !isText(character.role)) return false;
-    const voice = character.voice;
-    if (!isRecord(voice) || !isText(voice.speaker) || !isNumber(voice.pace) || !isNumber(voice.pitch)) return false;
+    if (!isVoice(character.voice)) return false;
     people.add(character.id);
   }
   return value.scenes.every((scene) => isRecord(scene) && isText(scene.id) && isText(scene.title)
@@ -322,6 +352,10 @@ export function parseProject(saved: string | null): Project | null {
       project.versions = {};
     }
     if (isRecord(value.takes)) project.takes = value.takes as Record<string, number>;
+    if (isNumber(value.part) && project.source) project.part = value.part;
+    if (isRecord(value.cast)) {
+      project.cast = Object.fromEntries(Object.entries(value.cast).filter((entry): entry is [string, Voice] => isVoice(entry[1])));
+    }
     if (isRecord(value.checks)) project.checks = value.checks as Record<string, SavedCheck>;
     return project;
   } catch {

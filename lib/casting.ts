@@ -129,7 +129,7 @@ const CAST: Record<Language, Cast> = {
   },
 };
 
-const person = (speaker: string) => speaker.split('_')[0];
+export const person = (speaker: string) => speaker.split('_')[0];
 
 /**
  * Picks one voice per character, in order. The same roles and language always give the same cast.
