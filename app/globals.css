@@ -211,15 +211,16 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .work > .script-box { margin-bottom: 1.75rem; }
 .script-box[data-dropping] { outline: 4px dashed var(--blue); outline-offset: 6px; border-radius: 22px; }
 .ways-in { display: grid; gap: 1.125rem; }
-.ways-in button { position: relative; display: grid; justify-content: start; justify-items: start; align-content: center; gap: 0.25rem; width: 100%; min-height: 9rem; padding: 1.125rem 8.5rem 1.125rem 1.25rem; overflow: hidden; border-width: 3px; border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); text-align: left; }
+.ways-in :is(button, a) { position: relative; display: grid; justify-content: start; justify-items: start; align-content: center; gap: 0.25rem; width: 100%; min-height: 9rem; padding: 1.125rem 8.5rem 1.125rem 1.25rem; overflow: hidden; border-width: 3px; border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); text-align: left; }
 .ways-in [data-way='say'], .ways-in [data-way='say']:hover { background: var(--yellow); }
 .ways-in [data-way='write'], .ways-in [data-way='write']:hover { background: var(--blue); color: #fff; }
 .ways-in [data-way='upload'], .ways-in [data-way='upload']:hover { background: var(--red); }
+.ways-in [data-way='dub'], .ways-in [data-way='dub']:hover { background: var(--pink); }
 .ways-in strong { font: 400 2.5rem/1.15 var(--head); text-transform: uppercase; }
 .ways-in span { font-size: 1rem; font-weight: 700; line-height: 1.35; }
 .ways-in .art { position: absolute; right: 0.75rem; top: 0.75rem; width: 6.25rem; rotate: 7deg; transition: rotate 0.15s, scale 0.15s; }
 .ways-in [data-way='upload'] .art { width: 7.75rem; top: 1.75rem; rotate: -8deg; }
-.ways-in button:hover .art { rotate: -3deg; scale: 1.06; }
+.ways-in :is(button, a):hover .art { rotate: -3deg; scale: 1.06; }
 .script-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .ways { display: flex; flex-wrap: wrap; gap: 0.625rem; }
 .ways button { padding-inline: 0.875rem; white-space: nowrap; }
@@ -508,8 +509,8 @@ dialog::backdrop { background: rgb(18 18 18 / 0.6); }
   .wide { padding-inline: 2rem; }
   .brand { font-size: 1.5rem; }
   .how ol { grid-template-columns: repeat(3, 1fr); }
-  .ways-in { grid-template-columns: repeat(3, 1fr); }
-  .ways-in button { align-content: end; min-height: 22rem; padding: 1.25rem; }
+  .ways-in { grid-template-columns: 1fr 1fr; }
+  .ways-in :is(button, a) { align-content: end; min-height: 19rem; padding: 1.25rem; }
   .ways-in .art { right: 50%; top: 1rem; width: 7.5rem; translate: 50% 0; }
   .ways-in [data-way='upload'] .art { width: 13rem; top: 2.75rem; }
   .samples ul { grid-template-columns: 1fr 1fr; }
@@ -535,6 +536,8 @@ dialog::backdrop { background: rgb(18 18 18 / 0.6); }
 }
 @media (min-width: 64rem) {
   .dub-desk { grid-template-columns: minmax(0, 1fr) 22rem; }
+  .ways-in { grid-template-columns: repeat(4, 1fr); }
+  .ways-in :is(button, a) { min-height: 22rem; }
   .dub-promo { grid-template-columns: 22rem minmax(0, 1fr); gap: 4rem; }
   .dub-promo .art { width: 20rem; }
   .landing .top nav { display: flex; }

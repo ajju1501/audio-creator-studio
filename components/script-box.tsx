@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { flushSync } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { languageCodes } from '../lib/client/project';
@@ -59,7 +60,7 @@ export function ScriptBox({ state, ask, home, open = false, setOpen = () => {} }
   const locked = busy || Boolean(reading);
   const telling = mode ? mode === 'say' : Boolean(home) && !length;
   const unfolded = home || open || locked || !hasEpisode;
-  const choosing = !home && !hasEpisode && !mode && !length && !locked; // Three big cards, and nothing else to think about.
+  const choosing = !home && !hasEpisode && !mode && !length && !locked; // Four big cards, and nothing else to think about.
   const canGo = length > 0 && over <= 0 && !work && !reading;
   const adding = unfolded && length > 0; // Another file goes below what is in the box.
   const inBox = adding ? files : [];
@@ -194,6 +195,7 @@ export function ScriptBox({ state, ask, home, open = false, setOpen = () => {} }
               <strong>{name}</strong><span>{about}</span><Art name={art} />
             </button></li>
           ))}
+          <li><Link className="button" href="/dub" data-way="dub"><strong>Dub it</strong><span>Your video, new language</span><Art name="tv" /></Link></li>
         </ul>
       ) : (
         <div className="script-head">
