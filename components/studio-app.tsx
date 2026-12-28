@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { linesOf, tally } from '../lib/client/project';
 import type { Version } from '../lib/client/project';
 import type { State } from '../lib/client/studio';
@@ -12,13 +13,18 @@ import { Cast } from './cast';
 import { Confetti } from './confetti';
 import { Cooking } from './cooking';
 import { Download, Languages, Listen, MainAction, PlayerBar, useTiming } from './listen';
-import { GrowingText, Icon, Logo } from './bits';
+import type { Go, Panel } from './listen';
+import { GrowingText, Icon, Logo, Spinner } from './bits';
 import { Samples, ScriptBox } from './script-box';
 import { Scenes } from './scenes';
 import { Ask, Notices } from './shared';
-import { studio, useQuestion, useStudio } from './use-studio';
+import { ShortMaker } from './short';
+import { player, studio, usePlayer, useQuestion, useStudio } from './use-studio';
 
-function Hero({ state, version }: { state: State; version: Version }) {
+const PANELS: [Panel, string][] = [['lines', 'Script'], ['cast', 'Cast'], ['downloads', 'Files'], ['languages', 'Languages']];
+
+function Hero({ state, version, go, onShort }: { state: State; version: Version; go: Go; onShort: () => void }) {
+  const playing = usePlayer((p) => p.playing);
   const { project } = state;
   const { episode } = version;
   const { track, duration } = useTiming(state, version);
@@ -34,7 +40,7 @@ function Hero({ state, version }: { state: State; version: Version }) {
               <span lang={code}>{NATIVE[code]}</span>{code !== 'en-IN' && <small>{LANGUAGES[code]}</small>}
             </button>
           ))}
-          <a href="#languages"><Icon name="plus" /> Language</a>
+          <button type="button" className="add" onClick={() => go('languages')}><Icon name="plus" /> Language</button>
         </div>
         <p className="facts">{count(episode.scenes.length, 'scene')} · {count(linesOf(episode).length, 'line')} · {track ? '' : 'about '}{Math.round(duration)} seconds</p>
       </div>
@@ -47,6 +53,13 @@ function Hero({ state, version }: { state: State; version: Version }) {
         <div className="hero-end">
           <p className="lead">Meet the cast and check the lines, then make the voices. Music and effects are added for you.</p>
           <MainAction state={state} version={version} />
+        </div>
+      )}
+      {finished && (
+        <div className="ready">
+          <button type="button" className="main" onClick={() => (playing ? player.pause() : player.play())}><Icon name={playing ? 'pause' : 'play'} /> {playing ? 'Pause' : 'Play it'}</button>
+          <button type="button" className="make-short" onClick={onShort}><Icon name="film" /> Make a Short</button>
+          <button type="button" disabled={Boolean(state.packing)} onClick={() => void studio.download('mp3')}>{state.packing === 'mp3' ? <Spinner /> : <Icon name="save" />} Download MP3</button>
         </div>
       )}
     </div>
@@ -79,6 +92,17 @@ export function StudioApp() {
     const timer = setTimeout(() => setParty(false), 2600);
     return () => clearTimeout(timer);
   }, [party]);
+  const [shorting, setShorting] = useState(false);
+  const [panel, setPanel] = useState<Panel>('lines');
+  const tabs = useRef<HTMLElement>(null);
+  /** Opens a part of the studio. On a phone the others make room for it, and the page moves up so it starts under the tabs. */
+  const go = (to: Panel, tapped = false) => {
+    flushSync(() => setPanel(to));
+    const bar = tabs.current;
+    if (!bar?.offsetHeight) return document.getElementById(to)?.scrollIntoView();
+    const top = bar.previousElementSibling!.getBoundingClientRect().bottom + window.scrollY - document.querySelector<HTMLElement>('.top')!.offsetHeight;
+    if (!tapped || window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
+  };
   const [replacing, setReplacing] = useState(false); // The script box, open above the episode.
 
   useEffect(() => {
@@ -126,23 +150,25 @@ export function StudioApp() {
           {!cooking && saved && (
             <div className="top-end">
               <button type="button" onClick={newScript}><Icon name="plus" /> New story</button>
-              {version && <a className="button ink" href="#downloads"><Icon name="save" /> Download</a>}
+              {version && <button type="button" className="ink" onClick={() => go('downloads')}><Icon name="save" /> Download</button>}
             </div>
           )}
         </div>
       </header>
 
       {cooking ? <Cooking state={state} /> : version ? (
-        <main className="wide work">
+        <main className="wide work" data-panel={panel}>
           <ScriptBox state={state} ask={ask} open={replacing} setOpen={setReplacing} />
           <div className="stage">
-            <Hero state={state} version={version} />
-            <nav className="jump" aria-label="On this page"><a href="#lines">Script</a><a href="#cast">Cast</a><a href="#downloads">Download</a><a href="#languages">Languages</a></nav>
-            <Listen state={state} version={version} />
+            <Hero state={state} version={version} go={go} onShort={() => setShorting(true)} />
+            <Listen state={state} version={version} go={go} />
           </div>
+          <nav className="panels" aria-label="Parts of the studio" ref={tabs}>
+            {PANELS.map(([id, name]) => <button key={id} type="button" aria-pressed={panel === id} onClick={() => go(id, true)}>{name}</button>)}
+          </nav>
           <div className="side">
             <Cast state={state} version={version} />
-            <Download state={state} version={version} />
+            <Download state={state} version={version} onShort={() => setShorting(true)} />
           </div>
           <Scenes state={state} version={version} onReplace={replace} />
           <Languages state={state} version={version} ask={ask} />
@@ -166,6 +192,7 @@ export function StudioApp() {
         </footer>
       )}
       {version && !cooking && <PlayerBar state={state} version={version} />}
+      {shorting && version && track && <ShortMaker version={version} track={track} close={() => setShorting(false)} />}
       {party && <Confetti />}
       <Notices notice={cooking ? null : notice} />
       <Ask {...{ question, dialog, close }} />

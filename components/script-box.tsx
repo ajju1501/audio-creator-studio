@@ -204,10 +204,7 @@ export function ScriptBox({ state, ask, home, open = false, setOpen = () => {} }
             <button type="button" aria-pressed={!telling} disabled={locked} onClick={paste}><Icon name="text" /> Paste it</button>
             {upload}
           </div>
-          <div className="row">
-            {!telling && length > 0 && <button type="button" className="quiet" disabled={locked} onClick={() => { studio.setScript(''); setMode('write'); setFiles([]); setPicked(null); setFileError(''); box.current?.focus(); }}>Clear</button>}
-            {hasEpisode && !home && !locked && <button type="button" className="quiet" onClick={() => { setOpen(false); setFileError(''); }}>Close</button>}
-          </div>
+          {hasEpisode && !home && !locked && <button type="button" className="quiet" onClick={() => { setOpen(false); setFileError(''); }}>Close</button>}
         </div>
       )}
       {!choosing && telling && <Tell language={language} onLanguage={(code) => studio.setScriptLanguage(code)} onScript={fromTelling} />}
@@ -229,6 +226,7 @@ export function ScriptBox({ state, ask, home, open = false, setOpen = () => {} }
             <p id="script-count" className={over > 0 ? 'count over' : 'count'}>
               {length.toLocaleString('en-IN')} of {LONGEST_SCRIPT.toLocaleString('en-IN')} characters
               {over > 0 && `. Remove ${over.toLocaleString('en-IN')} to continue.`}
+              {length > 0 && !locked && <button type="button" className="link" onClick={() => { studio.setScript(''); setMode('write'); setFiles([]); setPicked(null); setFileError(''); box.current?.focus(); }}>Clear</button>}
             </p>
             <button type="button" className="link" onClick={() => void copyPrompt()}>Copy a prompt for ChatGPT or Claude</button>
           </div>

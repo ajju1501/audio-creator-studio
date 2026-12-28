@@ -24,7 +24,8 @@ Many of the best Indian stories were only ever told aloud, and small creators ca
 4. **Adds music and effects.** The music is original and made in your browser. Its style follows the language and the mood of each scene.
 5. **Makes other languages.** The same episode can be made in Telugu, Hindi, Tamil, English, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi and Odia.
 6. **Gives you files.** The final MP3, voices, music or effects only, a ZIP with a track for each character, and subtitles in 23 languages.
-7. **Dubs a video.** Bring a short video and get it back speaking another language, with subtitles. The first 30 seconds are dubbed. Only the sound is sent: the new voice is put on your video in your own browser. The voices are ready-made, so nobody's voice is copied.
+7. **Makes a Short.** One press turns the episode into a vertical video, up to 60 seconds long, for YouTube Shorts and Reels. The cast talks, and each word lights up as it is spoken. It is drawn and encoded in your own browser, so it uses no credits. [Watch one](https://audio-creator-studio.vercel.app/video/short.mp4).
+8. **Dubs a video.** Bring a short video and get it back speaking another language, with subtitles. The first 30 seconds are dubbed. Only the sound is sent: the new voice is put on your video in your own browser. The voices are ready-made, so nobody's voice is copied. The page has a ready example to play in English and Hindi.
 
 Two sample stories play at once in four languages, without using any credits.
 
@@ -46,6 +47,7 @@ flowchart LR
   A -->|Saaras v4| K[Checked voices]
   K --> M[Mix with music and effects]
   M --> D[MP3, ZIP]
+  M --> H[Short video, made in the browser]
   M -->|Sarvam Translate| U[Subtitles]
   X[Your video] -->|Content Studio dubbing| Y[Dubbed video, subtitles]
 ```
@@ -88,12 +90,13 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ## Checks
 
-- `npm test` runs 142 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm test` runs 147 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
 - `npm run typecheck`
 
 ## Sample stories and voice test
 
 - `npm run samples` makes the ready-made sample voices in `public/samples`. It uses credits and needs [ffmpeg](https://ffmpeg.org).
+- `node scripts/make-faces.mts` draws the paper cut-out faces of the cast. They are our own drawings, made by code.
 - `npm run voice-test` makes the clips we used to choose the Telugu voices. See the cost first with `npm run voice-test:dry`.
 
 The voices are AI-generated. Please say so where you publish.

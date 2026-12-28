@@ -13,7 +13,7 @@ import { SAMPLES } from '../lib/samples';
 import type { Pack } from '../lib/samples';
 import type { Episode, Language } from '../lib/types';
 import { LANGUAGES } from '../lib/types';
-import { Icon, Spinner } from './bits';
+import { Face, Icon, Spinner } from './bits';
 import { Words } from './words';
 
 const SAMPLE = SAMPLES[0];
@@ -125,9 +125,10 @@ export function Demo() {
             ))}
           </div>
         </div>
-        <p className="demo-line" data-dye={dye(line.characterId)} lang={shown.language}>
-          <strong>{shown.characters[dye(line.characterId)].name}</strong><Words text={line.text} now={word} />
-        </p>
+        <div className="demo-line" data-dye={dye(line.characterId)} data-speaking={(playing && word >= 0) || undefined}>
+          <Face key={line.characterId} role={shown.characters[dye(line.characterId)].role} />
+          <p lang={shown.language}><strong>{shown.characters[dye(line.characterId)].name}</strong><Words text={line.text} now={word} /></p>
+        </div>
         <div className="timeline" ref={lanes} data-ready={take ? true : undefined} onPointerDown={jump} onPointerMove={jump} aria-hidden="true">
           <div className="tracks">
             <div className="track tall">

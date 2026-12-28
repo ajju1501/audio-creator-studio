@@ -25,9 +25,15 @@ const gurmukhi = Anek_Gurmukhi({ subsets: ['gurmukhi'], variable: '--gurmukhi', 
 const odia = Anek_Odia({ subsets: ['oriya'], variable: '--odia', preload: false, adjustFontFallback: false });
 const fonts = [latin, poster, block, fat, marker, mono, telugu, devanagari, tamil, kannada, malayalam, bangla, gujarati, gurmukhi, odia].map((font) => font.variable).join(' ');
 
+const title = 'Audio Creator Studio';
+const description = 'Tell a story, hear the whole cast. Voices, music and videos in 11 Indian languages, made from your own story.';
+// The picture shown with a shared link is app/opengraph-image.jpg.
 export const metadata: Metadata = {
-  title: 'Audio Creator Studio',
-  description: 'Turn one story script into a full-cast Indian audio episode with voices, music and files for your video editor.',
+  metadataBase: new URL('https://audio-creator-studio.vercel.app'),
+  title,
+  description,
+  openGraph: { title, description, siteName: title, type: 'website', locale: 'en_IN' },
+  twitter: { card: 'summary_large_image', title, description },
 };
 export const viewport: Viewport = { themeColor: '#ffd91a' };
 

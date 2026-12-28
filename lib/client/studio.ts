@@ -62,7 +62,7 @@ export const firstState: State = {
 export const lineRef = (language: Language, lineId: string) => `${language}:${lineId}`;
 const messageOf = (error: unknown) => (error instanceof Error && error.message ? error.message : 'Something went wrong. Try again.');
 const isStop = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
-const fileName = ({ title }: Episode) => title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 60) || 'Episode';
+export const fileName = ({ title }: Episode) => title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 60) || 'Episode';
 const RENDER_WAIT_MS = 300;
 const SAVE_WAIT_MS = 400;
 

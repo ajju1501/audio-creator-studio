@@ -133,6 +133,7 @@ export function DubApp() {
           <span>MP4 or MOV. We dub the first {DUB_SECONDS} seconds. One person speaking works best.</span>
         </button>
       )}
+      {!clip && <Example />}
       {clip && (
         <div className="dub-desk">
           <div className="screen">
@@ -178,6 +179,41 @@ export function DubApp() {
       )}
       <footer><span>Dubbing by Sarvam AI</span><span>The voices are AI-generated.</span></footer>
     </main>
+  );
+}
+
+/** A clip of our own film, dubbed on this page. Switching keeps the place, so the two voices are easy to compare. */
+function Example() {
+  const film = useRef<HTMLVideoElement>(null);
+  const [language, setLanguage] = useState<'hindi' | 'english'>('hindi');
+  const carryOn = useRef<{ at: number; playing: boolean } | null>(null);
+  const change = (to: typeof language) => {
+    if (to === language || !film.current) return;
+    carryOn.current = { at: film.current.ended ? 0 : film.current.currentTime, playing: !film.current.paused || film.current.ended };
+    setLanguage(to);
+  };
+  return (
+    <section className="dub-example" aria-labelledby="example-title">
+      <div>
+        <h2 id="example-title">See one we dubbed</h2>
+        <p className="lead">This clip spoke English. We dropped it in here and picked Hindi. Press play, then switch while it talks.</p>
+        <div className="ways" role="group" aria-label="Language of the example">
+          <button type="button" aria-pressed={language === 'hindi'} onClick={() => change('hindi')}><span lang="hi">{NATIVE['hi-IN']}</span> Dubbed</button>
+          <button type="button" aria-pressed={language === 'english'} onClick={() => change('english')}>Original</button>
+        </div>
+      </div>
+      <div className="screen">
+        <video ref={film} src={`/dub/${language}.mp4`} poster="/dub/poster.jpg" controls playsInline preload="metadata" width={960} height={540}
+          aria-label={language === 'hindi' ? 'Example video, dubbed in Hindi' : 'Example video, the original in English'}
+          onLoadedMetadata={(event) => {
+            if (!carryOn.current) return;
+            const { at, playing } = carryOn.current;
+            carryOn.current = null;
+            event.currentTarget.currentTime = at;
+            if (playing) void event.currentTarget.play().catch(() => { /* The visitor can press play. */ });
+          }} />
+      </div>
+    </section>
   );
 }
 

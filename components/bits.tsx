@@ -1,6 +1,7 @@
 'use client';
 import { useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode, TextareaHTMLAttributes } from 'react';
+import type { Role } from '../lib/types';
 
 const SHAPES = {
   play: <path d="M7 4.5v15l12-7.5z" />,
@@ -16,6 +17,7 @@ const SHAPES = {
   spark: <path d="M13 2L4 14h6l-1 8 9-12h-6z" />,
   start: <path d="M5 5h2v14H5zm14 0v14L8.500 12z" />,
   again: <path d="M12 5a7 7 0 1 0 6.7 9h-2.1A5 5 0 1 1 12 7c1.4 0 2.6.6 3.5 1.5L13 11h7V4l-3 3a7 7 0 0 0-5-2z" />,
+  film: <path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3 6v8l6-4z" fillRule="evenodd" />,
   plus: <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" />,
   more: <path d="M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />,
   bin: <path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.5v-8zm2.5 0v8H14v-8z" fillRule="evenodd" />,
@@ -72,6 +74,13 @@ const RAYS = Array.from({ length: 40 }, (_, i) => {
   return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
 }).join(' ');
 export const Burst = () => <svg className="burst" viewBox="-100 -100 200 200" aria-hidden="true"><polygon points={RAYS} /></svg>;
+
+/** A member of the cast. The mouth moves while they speak. A second person with the same role looks the other way. */
+export const Face = ({ role, twin }: { role: Role; twin?: boolean }) => (
+  <span className="face" data-twin={twin || undefined}>
+    <img src={`/art/faces/${role}.webp`} alt="" draggable={false} /><img className="talk" src={`/art/faces/${role}-talk.webp`} alt="" draggable={false} />
+  </span>
+);
 
 /** Our own paper cut-outs, in public/art. They only decorate. */
 export const Art = ({ name, className = '' }: { name: string; className?: string }) => <img className={`art ${className}`} src={`/art/${name}.webp`} alt="" draggable={false} />;

@@ -7,10 +7,8 @@ import { speakerLabel, speakersFor } from '../lib/client/voices';
 import { ROLES, count } from '../lib/client/words';
 import { LANGUAGES, LIMITS } from '../lib/types';
 import type { Character, Language, Role, Voice } from '../lib/types';
-import { Art, Field, Icon, Slider, Spinner } from './bits';
+import { Face, Field, Icon, Slider, Spinner } from './bits';
 import { studio, usePlayer } from './use-studio';
-
-const FACES = ['mic', 'phones', 'horn', 'tv', 'drum', 'speaker', 'clap', 'bulb'];
 
 function VoicePicker({ language, voice, onPick }: { language: Language; voice: Voice; onPick: (speaker: string) => void }) {
   const groups = [language, ...languageCodes.filter((code) => code !== language)];
@@ -37,10 +35,11 @@ function Person({ character, index, version, state }: { character: Character; in
   const speaking = inEpisode || lines.some((line) => state.lines[lineRef(episode.language, line.id)]?.busy === 'playing');
   const setVoice = (patch: Partial<Voice>) => studio.edit(setCharacter(character.id, { voice: { ...voice, ...patch } }));
   const name = character.name || 'Unnamed';
+  const twin = episode.characters.slice(0, index).filter(({ role }) => role === character.role).length % 2 === 1;
   return (
     <li className="person" data-dye={index} data-speaking={speaking || undefined}>
       <div className="person-top">
-        <span className="face"><Art name={FACES[index % FACES.length]} /></span>
+        <Face role={character.role} twin={twin} />
         <p><strong>{name}</strong><span>{ROLES[character.role] ?? character.role}, {count(lines.length, 'line')}</span></p>
         {first && (
           <button type="button" className="only-icon hear" disabled={busy === 'making'} onClick={() => void studio.hearLine(first.id)}

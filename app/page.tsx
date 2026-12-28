@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Art, Icon, Logo, Ransom } from '../components/bits';
+import { Art, Face, Icon, Logo, Ransom } from '../components/bits';
 import { Demo } from '../components/demo';
 import { Film } from '../components/film';
 import { Pile } from '../components/pile';
@@ -10,6 +10,7 @@ import type { Language } from '../lib/types';
 
 const FILES = [
   ['Full episode', 'Voices, music and effects, mixed and ready to publish.'],
+  ['A Short for YouTube and Reels', 'A vertical video of your cast, with every word lit up as it is spoken.'],
   ['Voices only', 'Clean speech for lip-sync and animation.'],
   ['Music only', 'The full score, the same length as the episode.'],
   ['Effects only', 'Wind, thunder and bells, already in place.'],
@@ -44,6 +45,15 @@ export default function Page() {
         <Film />
 
         <Demo />
+
+        <section className="wide short-promo" aria-labelledby="short-title">
+          <video src="/video/short.mp4" poster="/video/short.jpg" controls playsInline preload="none" width={540} height={960} aria-label="A Short made in this studio, in English" />
+          <div>
+            <h2 id="short-title">One press. One Short.</h2>
+            <p className="lead">Your cast comes to life in a vertical video for YouTube Shorts and Reels. Faces talk, words light up, and nobody opens a video editor. This one was made here, exactly as you see it.</p>
+            <Link className="button main" href="/studio?story=anklet"><Icon name="film" /> Try it with this story</Link>
+          </div>
+        </section>
 
         <section className="wide told" id="tell" aria-labelledby="told-title">
           <div>
@@ -88,9 +98,9 @@ export default function Page() {
               <h3>Meet the cast</h3>
               <p>The studio finds each character, picks a voice, and decides if a line is whispered, scared or happy. Change any voice, line or scene music before you make it.</p>
               <div className="shot cast-shot" aria-hidden="true">
-                <p data-dye="0"><b>Vasanti</b><span>Girl</span></p>
-                <p data-dye="1"><b>Ramu</b><span>Boy</span></p>
-                <p data-dye="2"><b>Grandma</b><span>Grandmother</span></p>
+                <p data-dye="0"><Face role="girl" /><b>Vasanti</b><span>Girl</span></p>
+                <p data-dye="1"><Face role="boy" /><b>Ramu</b><span>Boy</span></p>
+                <p data-dye="2"><Face role="grandmother" /><b>Grandma</b><span>Grandmother</span></p>
               </div>
             </li>
             <li>
@@ -98,7 +108,7 @@ export default function Page() {
               <p>Every voice is listened to again for wrong words. Fix a line, make one more language, then take your files.</p>
               <div className="shot file-shot" aria-hidden="true">
                 <p><Icon name="save" /><b>Full episode</b><span>MP3</span></p>
-                <p><Icon name="save" /><b>Voices only</b><span>MP3</span></p>
+                <p><Icon name="film" /><b>Short video</b><span>MP4</span></p>
                 <p><Icon name="save" /><b>Everything</b><span>ZIP</span></p>
               </div>
             </li>

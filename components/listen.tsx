@@ -14,6 +14,10 @@ import { player, studio, usePlayer } from './use-studio';
 import type { Question } from './use-studio';
 import { Words } from './words';
 
+/** The parts of the studio. A phone shows one at a time. */
+export type Panel = 'lines' | 'cast' | 'downloads' | 'languages';
+export type Go = (panel: Panel) => void;
+
 const dyeOf = (version: Version, characterId: string) => version.episode.characters.findIndex((character) => character.id === characterId);
 
 /** Real times once the episode is mixed, and a guess before that. */
@@ -106,7 +110,6 @@ function Timeline({ state, version }: { state: State; version: Version }) {
   }, [track]);
   const x = (seconds: number) => (seconds / duration) * POINTS;
   const pending = track ? '' : ' · not made yet';
-  const silent = (peaks: number[]) => (Math.max(...peaks) ? '' : ' · none');
   return (
     <div className="timeline" ref={box} data-ready={track ? true : undefined} onPointerDown={jump} onPointerMove={jump}>
       <div className="ruler" aria-hidden="true">{marks.map((mark) => <span key={mark} style={{ left: `${(mark / duration) * 100}%` }}>{mark}s</span>)}</div>
@@ -124,8 +127,8 @@ function Timeline({ state, version }: { state: State; version: Version }) {
           <b>Voices{pending}</b>
         </div>
         <div className="track music"><svg viewBox={`0 0 ${POINTS} 100`} preserveAspectRatio="none">{shapes && <path d={shapes.music} />}</svg><b>Music{pending}</b></div>
-        <div className="track effects"><svg viewBox={`0 0 ${POINTS} 100`} preserveAspectRatio="none">{shapes && <path d={shapes.effects} />}</svg>
-          <b>Effects{pending || silent(track!.waves.effects)}</b></div>
+        {(!track || Math.max(...track.waves.effects) > 0) && <div className="track effects"><svg viewBox={`0 0 ${POINTS} 100`} preserveAspectRatio="none">{shapes && <path d={shapes.effects} />}</svg>
+          <b>Effects{pending}</b></div>}
         {track && <span className="playhead" />}
       </div>
       {track && <input className="seek" type="range" min={0} max={duration} step={0.1} value={Math.min(at, duration)} aria-label="Position in the episode"
@@ -172,7 +175,7 @@ function NowSaying({ version, track }: { version: Version; track: Track }) {
   return <p className="now" data-dye={dye} lang={version.episode.language}><strong>{version.episode.characters[dye].name}</strong><Words text={spoken?.text ?? line.text} now={word} /></p>;
 }
 
-export function Listen({ state, version }: { state: State; version: Version }) {
+export function Listen({ state, version, go }: { state: State; version: Version; go: Go }) {
   const { project, have, renders, rendering, renderError, checking, work } = state;
   const { language } = version.episode;
   const track = renders[language]?.track;
@@ -207,12 +210,12 @@ export function Listen({ state, version }: { state: State; version: Version }) {
         <Slider label="Gap between lines" value={mix.gapSeconds} shown={`${mix.gapSeconds.toFixed(2)} s`} min={0} max={2} step={0.05} onChange={(gapSeconds) => studio.setMix({ gapSeconds })} />
       </fieldset>
       </details>
-      <CheckSummary version={version} checking={checking} />
+      <CheckSummary version={version} checking={checking} go={go} />
     </section>
   );
 }
 
-function CheckSummary({ version, checking }: { version: Version; checking: State['checking'] }) {
+function CheckSummary({ version, checking, go }: { version: Version; checking: State['checking']; go: Go }) {
   const { language } = version.episode;
   if (checking) return <p className="hint"><Spinner /> Listening back for wrong words, {checking.done} of {checking.total}. You can keep working.</p>;
   if (!version.voiced) return null;
@@ -222,7 +225,7 @@ function CheckSummary({ version, checking }: { version: Version; checking: State
     <div className="check-summary">
       {flagged.length > 0 && (
         <p>{count(flagged.length, 'line')} may have wrong words.{' '}
-          <button type="button" className="link" onClick={() => document.getElementById(flagged[0])?.focus()}>Go to the first one</button></p>
+          <button type="button" className="link" onClick={() => { go('lines'); document.getElementById(flagged[0])?.focus(); }}>Go to the first one</button></p>
       )}
       {unchecked > 0 && (
         <p>{count(unchecked, 'line')} could not be checked for wrong words. Your audio is not affected.{' '}
@@ -277,7 +280,7 @@ export function Languages({ state, version, ask }: { state: State; version: Vers
   );
 }
 
-export function Download({ state, version }: { state: State; version: Version }) {
+export function Download({ state, version, onShort }: { state: State; version: Version; onShort: () => void }) {
   const { packing, packError, renders, work } = state;
   const { language, characters } = version.episode;
   const [picked, setPicked] = useState<SubtitleLanguage | null>(null);
@@ -308,6 +311,10 @@ export function Download({ state, version }: { state: State; version: Version })
             </button>
           </li>
         ))}
+        <li data-kind="short">
+          <div><strong>Short video</strong>{!ready && <small>Not made yet</small>}<p>Vertical, with your cast talking and the words lit up. For YouTube Shorts and Reels.</p></div>
+          <button type="button" disabled={blocked} aria-label="Make a Short video" onClick={onShort}><Icon name="film" /> MP4</button>
+        </li>
         <li className="subtitles">
           <div><strong>Subtitles</strong>{!ready && <small>Not made yet</small>}
             <p>Timed to this episode, ready for YouTube. {subtitles === language ? 'Pick another language to reach more viewers.' : 'Translated by Sarvam. Ask someone who speaks it to read them first.'}</p>
