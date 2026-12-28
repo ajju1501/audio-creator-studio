@@ -17,6 +17,14 @@ const fine: [string, string, string, Language][] = [
   ['a hush', 'ష్ష్! విను', 'ష్ విను', 'te-IN'],
   ['a Tamil laugh', 'ஹஹஹ! ஹிஹிஹி! போதுமா?', 'ஹஹஹஹ போதுமா', 'ta-IN'],
   ['a sigh', 'Oh! Come here', 'come here', 'en-IN'],
+  ['a long number in words', 'ఖర్చు మూడు వేల ఏడు వందల యాభై', 'ఖర్చు 3,750', 'te-IN'],
+  ['two and a half thousand', 'I can pay two and a half thousand this week', 'I can pay 2500 this week', 'en-IN'],
+  ['rupees', 'you owe me Rs. 250, not Rs. 25.', 'You owe me 250 rupees, not 25 rupees.', 'en-IN'],
+  ['a doctor', 'Dr. Rao checked his watch', 'Doctor Rao checked his watch', 'en-IN'],
+  ['a clock time', '7:15 बजे? मेरी ट्रेन है', '7 बजकर 15 मिनट मेरी ट्रेन है', 'hi-IN'],
+  ['rupees as a sign', 'మీరు నాకు 25 రూపాయలు కాదు, 250 రూపాయలు ఇవ్వాలి', 'మీరు నాకు ₹25 కాదు ₹250 ఇవ్వాలి', 'te-IN'],
+  ['fourth as a digit', 'రవి, ఇది నాలుగో ప్లాట్‌ఫామా?', 'రవి, ఇది 4వ ప్లాట్ఫామా?', 'te-IN'],
+  ['zero as a digit', 'एक जीरो ज़्यादा हो गया', 'एक 0 ज़्यादा हो गया', 'hi-IN'],
 ];
 for (const [name, expected, heard, language] of fine) {
   test(`not a mistake: ${name}`, () => assert.deepEqual(compareWords(expected, heard, language), []));
@@ -30,6 +38,7 @@ const wrong: [string, string, string, Language, string[]][] = [
   ['an uncle is not a laugh', 'मेरे काका आए', 'मेरे आए', 'hi-IN', ['काका']],
   ['a lost "she"', 'she came home', 'came home', 'en-IN', ['she']],
   ['a lost "no"', 'no one is here', 'one is here', 'en-IN', ['no']],
+  ['words lost beside a number', 'I paid 25 rupees to my old uncle in the village yesterday', 'I paid 25', 'en-IN', ['rupees', 'to', 'my', 'old', 'uncle', 'in', 'the', 'village', 'yesterday']],
   ['silence', 'నమస్తే', '', 'te-IN', ['నమస్తే']],
 ];
 for (const [name, expected, heard, language, missing] of wrong) {

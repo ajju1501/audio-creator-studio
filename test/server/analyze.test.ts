@@ -210,3 +210,63 @@ test('a title on top of the script is not read aloud', () => {
   assert.deepEqual(spoken('**The Mango Thief**\n\nScene 1: Orchard\nRavi: Who ate the mangoes?'), ['Who ate the mangoes?']);
   assert.equal(spoken('The Mango Thief\n\nRavi: Who ate the mangoes?', 'Another title').length, 2);
 });
+
+const bus = `காட்சி 1 இரவு பேருந்து
+
+Scene 1: இரவு பேருந்து (calm)
+மீனா: பாட்டி, இந்த bus எங்கே போகுது?
+பாட்டி: *இருமல்* பத்தரை மணிக்கு ஊர் போய் சேரணும்.
+மீனா: *இல்ல* நான் வரமாட்டேன்.`;
+const busReply = (extra: ReturnType<typeof line>[], cough: string) => JSON.stringify({
+  title: 'இரவு பேருந்து',
+  characters: [{ name: 'மீனா', role: 'girl' }, { name: 'பாட்டி', role: 'grandmother' }, { name: 'Narrator', role: 'narrator' }],
+  scenes: [{ title: 'இரவு பேருந்து', mood: 'calm', lines: [
+    ...extra, line('மீனா', 'பாட்டி, இந்த bus எங்கே போகுது?'), line('பாட்டி', `${cough}பத்தரை மணிக்கு ஊர் போய் சேரணும்.`), line('மீனா', 'இல்ல நான் வரமாட்டேன்.'),
+  ] }],
+});
+
+test('scene headings and coughs are never read aloud, but a stressed word is', () => {
+  const said = ['பாட்டி, இந்த bus எங்கே போகுது?', 'பத்தரை மணிக்கு ஊர் போய் சேரணும்.', 'இல்ல நான் வரமாட்டேன்.'];
+  for (const reply of [busReply([], ''), busReply([line('Narrator', 'Scene 1: இரவு பேருந்து')], 'இருமல் '), busReply([], '*இருமல்* ')]) {
+    const draft = readDraft(reply, bus, 'ta-IN')!;
+    const episode = buildEpisode(draft, 'ta-IN');
+    assert.deepEqual(texts(episode), said);
+    assert.equal(episode.scenes.length, 1);
+    assert.deepEqual(draft.problems, []);
+  }
+});
+
+test('a sentence that starts like a heading is still spoken', () => {
+  const prose = 'Scene one of my life began that day.\n"Come in," said Ravi.';
+  const reply = { title: 'My life', characters: [{ name: 'Narrator', role: 'narrator' }, { name: 'Ravi', role: 'man' }], scenes: [{ title: 'Start', mood: 'calm', lines: [
+    line('Narrator', 'Scene one of my life began that day.'), line('Ravi', 'Come in,'), line('Narrator', 'said Ravi.'),
+  ] }] };
+  assert.equal(texts(buildEpisode(readDraft(JSON.stringify(reply), prose)!, 'en-IN'))[0], 'Scene one of my life began that day.');
+});
+
+test('quoted words that were given to the narrator are reported', () => {
+  const prose = 'The train was late.\n"You owe me 250 rupees," said the old porter.';
+  const reply = (speaker: string) => JSON.stringify({ title: 'Train', characters: [{ name: 'Narrator', role: 'narrator' }, { name: 'Old porter', role: 'man' }], scenes: [{ title: 'Start', mood: 'calm', lines: [
+    line('Narrator', 'The train was late.'), line(speaker, 'You owe me 250 rupees,'), line('Narrator', 'said the old porter.'),
+  ] }] });
+  assert.deepEqual(readDraft(reply('Old porter'), prose)!.problems, []);
+  assert.match(readDraft(reply('Narrator'), prose)!.problems.join(), /narrator was given these words.*250 rupees/);
+});
+
+test('the words between two quotes decide who says both', () => {
+  const prose = 'The train was late.\n"Mr. Rao," said the old porter, "you owe me 250 rupees."';
+  const people = [{ name: 'Narrator', role: 'narrator' }, { name: 'Dr. Rao', role: 'man' }, { name: 'Old porter', role: 'man' }];
+  const want = [['Narrator', 'The train was late.'], ['Old porter', 'Mr. Rao,'], ['Narrator', 'said the old porter,'], ['Old porter', 'you owe me 250 rupees.']];
+  const splits = [
+    [line('Dr. Rao', 'Mr. Rao,'), line('Narrator', 'said the old porter,'), line('Narrator', 'you owe me 250 rupees.')],
+    [line('Narrator', 'Mr. Rao, said the old porter, you owe me 250 rupees.')],
+  ];
+  for (const lines of splits) {
+    const reply = { title: 'Train', characters: people, scenes: [{ title: 'Start', mood: 'calm', lines: [line('Narrator', 'The train was late.'), ...lines] }] };
+    const draft = readDraft(JSON.stringify(reply), prose)!;
+    const episode = buildEpisode(draft, 'en-IN');
+    const names = new Map(episode.characters.map((c) => [c.id, c.name]));
+    assert.deepEqual(episode.scenes.flatMap((s) => s.lines.map((l) => [names.get(l.characterId), l.text])), want);
+    assert.deepEqual(draft.problems, []);
+  }
+});

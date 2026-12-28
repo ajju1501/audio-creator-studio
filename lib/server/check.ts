@@ -28,13 +28,18 @@ const INTERJECTION = /^(?:o+h*|a+h+|h+a+|h+m+|u+h+|m+|e+h*)$/;
 const SOUND = /^(?:s+h+|(?:h+[aei]+)+h*|[\u0939\u0936\u0937\u09b9\u09b6\u09b7\u0a39\u0a36\u0ab9\u0ab6\u0ab7\u0b39\u0b36\u0b37\u0bb9\u0bb7\u0b9a\u0c39\u0c36\u0c37\u0cb9\u0cb6\u0cb7\u0d39\u0d36\u0d37]{2,})$/u;
 const isSound = (word: string) => INTERJECTION.test(word) || SOUND.test(word.replace(/\p{M}/gu, '')) && !/^(?:he|she|hah?a?s)$/.test(word);
 
-/** "can't" and "cannot" are the same words. */
+/** "can't" and "cannot" are the same words, and so are "Rs. 250" and "250 rupees". */
 const expand = (text: string) => text
   .replace(/[\u2018\u2019]/g, "'")
+  .replace(/\bRs\.?\s*(\d[\d,.]*\d|\d)/gi, '$1 rupees').replace(/\bDr\b\.?/g, 'Doctor')
+  .replace(/(\p{Nd}:\p{Nd}{2})\s*(?:बजे|वाजता)(?![\p{L}\p{M}])/gu, '$1') // Listeners often write a clock time without "o'clock".
   .replace(/\bcan(?:'t|not)\b/gi, 'can not').replace(/\bwon't\b/gi, 'will not').replace(/n't\b/gi, ' not')
   .replace(/'ve\b/gi, ' have').replace(/'ll\b/gi, ' will').replace(/'re\b/gi, ' are').replace(/'m\b/gi, ' am');
 
 const isSmall = (word: string) => (/^[a-z]+$/.test(word) ? INTERJECTION.test(word) : [...word].length <= 2);
+
+/** Listeners write "25 rupees" as ₹25 in every language. */
+const RUPEES = /^(?:rupees?|रु|रू|రూపా|ரூபா|ರೂಪಾ|രൂപ|টাকা|રૂપિ|ਰੁਪ|ଟଙ୍କା)/u;
 
 export function compareWords(line: string, transcript: string, language: Language): string[] {
   const expected = expand(line);
@@ -52,6 +57,9 @@ export function compareWords(line: string, transcript: string, language: Languag
         const a = written.slice(i, i + m).map((w) => w.key).join('');
         const b = heard.slice(j, j + n).join('');
         const alike = similarity(a, b);
+        const group = m > 1 ? written.slice(i, i + m).map((w) => w.key) : n > 1 ? heard.slice(j, j + n) : [];
+        // "zero more" heard as "0 more": the 0 stands for a word and must not vanish into the next one.
+        if (alike < 1 && group.some((w) => /^\d/.test(w)) && group.some((w) => !/\d/.test(w))) continue;
         if (alike < (m + n > 2 ? 0.75 : Math.max([...a].length, [...b].length) <= 3 ? 0.66 : 0.6)) continue;
         const score = best[i + m][j + n] + alike * (m + n);
         if (score > top) [top, move] = [score, [m, n]];
@@ -66,8 +74,9 @@ export function compareWords(line: string, transcript: string, language: Languag
     if (!words.length) return;
     if (instead.length) {
       if (similarity(words.map((w) => w.key).join(''), instead.join('')) >= 0.6) return;
-      const digits = (list: string[]) => list.filter((w) => /\d/.test(w)).length;
-      if (digits(instead) * 4 >= words.length) return; // "twenty five" heard as 25.
+      // "twenty five" heard as 25. Longer numbers take more words: 3750 is "three thousand seven hundred and fifty".
+      const room = instead.reduce((sum, w) => sum + (/\d/.test(w) ? Math.max(4, w.replace(/\D/g, '').length * 2) : 0), 0);
+      if (room >= words.length) return;
     }
     const spokenAs = instead.length;
     const lost = words.filter(({ key }) => {
@@ -96,7 +105,7 @@ export function compareWords(line: string, transcript: string, language: Languag
     j += n;
   }
   judge(written.slice(gapI), heard.slice(gapJ));
-  return missing;
+  return transcript.includes('₹') ? missing.filter((word) => !RUPEES.test(wordKey(word))) : missing;
 }
 
 export async function checkLine(audio: Buffer, text: string, language: Language, visitor: string): Promise<CheckResult> {

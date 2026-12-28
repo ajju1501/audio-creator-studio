@@ -20,7 +20,7 @@ export const ROLES: readonly Role[] = ['girl', 'boy', 'woman', 'man', 'grandmoth
 const LINE_TARGET = 320;
 // Room for the longest honest reply. Without this a reply stuck in a loop runs, and bills, up to a far higher limit.
 export const maxTokensFor = (script: string) => 1000 + countChars(script);
-const CACHE_VERSION = '5'; // Raise this when the prompt or the checks change.
+const CACHE_VERSION = '6'; // Raise this when the prompt or the checks change.
 
 const text = { type: 'string' };
 const object = (properties: Record<string, object>) => ({
@@ -64,6 +64,7 @@ Spoken lines
 - Copy every spoken word exactly as written, in the original order, language and script. Never translate, correct, shorten, add or repeat anything.
 - Leave out everything that is not spoken: speaker labels, stage directions, notes in brackets or asterisks, sound and camera notes, timestamps, headings, cast lists and notes to the producer (often in English).
 - In prose, quoted speech belongs to the character who says it. All the story text around it, including paragraphs with no speech and parts such as "she said", belongs to a character with the role narrator, who must be in the characters list. Never leave out story text: a prose story always has a narrator.
+- A sound between asterisks, such as *coughs* or *laughs*, is a direction and is left out. A stressed word, such as *never*, is spoken.
 - Use one entry for each turn of speech. Never merge different speakers.
 
 Characters
@@ -113,6 +114,18 @@ const blankNotes = (script: string) =>
   script
     .replace(BRACKETS, (note) => ' '.repeat(note.length))
     .replace(/^[ \t]*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?(?:[ \t]*(?:-->|[-–—])[ \t]*\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?)?/gm, (time) => ' '.repeat(time.length));
+
+/** Sounds that actors make, not words they say, in the languages we support. */
+const BODY_SOUND = /^(?:(?:softly|loudly|he|she)\s+)?(?:cough|laugh|sigh|sob|gasp|sneeze|yawn|giggle|chuckle|cries|crying|clears? (?:his |her )?throat)|^(?:खाँस|खांस|हँस|हंस|रोते|रोती|छींक|आह भर|దగ్గు|నవ్వు|నవ్వుతూ|ఏడుస్తూ|ఏడుపు|తుమ్ము|నిట్టూర్పు|இருமல்|இருமி|சிரிப்பு|சிரித்|அழுகை|அழுது|தும்மல்|பெருமூச்சு|ಕೆಮ್ಮು|ನಗು|ಅಳು|ചുമ|ചിരി|കരച്ചിൽ|खोकला|हसत|रडत|কাশি|হাসি|কান্না|ઉધરસ|હાસ્ય|ਖੰਘ|ਹਾਸਾ)/iu;
+
+/** Scene headings and sounds such as *coughs* are never speech, even if the model copies them. */
+function silentParts(script: string): [number, number][] {
+  const headings = [...script.matchAll(HEADING)]
+    // "Scene one of my life began that day." is a sentence, not a heading.
+    .filter((m) => /^\s*(?:$|[:：.)\]*_–—-])/.test(m[1]) || ([...m[1]].length <= 60 && !/[.!?।॥…]\s*$/.test(m[1])));
+  const sounds = [...script.matchAll(/(?<!\*)\*([^*\n]{1,40})\*(?!\*)/g)].filter((m) => wordsOf(m[1]).length <= 3 && BODY_SOUND.test(m[1].trim()));
+  return [...headings, ...sounds].map((m) => [m.index, m.index + m[0].length]);
+}
 
 /** Words between single asterisks may be a note or may be stressed speech, so leaving them out is allowed. */
 const starred = (spoken: string) => [...spoken.matchAll(/(?<!\*)\*[^*\n]+\*(?!\*)/g)].map((m) => [m.index, m.index + m[0].length]);
@@ -239,7 +252,8 @@ export function readDraft(reply: string, script: string, language: Language = 'e
   if (!parsed) return null;
   const { data, cut } = parsed;
 
-  const spoken = blankNotes(script);
+  const silent = silentParts(script);
+  const spoken = silent.reduce((text, [from, to]) => text.slice(0, from) + ' '.repeat(to - from) + text.slice(to), blankNotes(script));
   const words = wordsOf(spoken);
   const labels = findLabels(spoken, words);
   const stars = starred(spoken);
@@ -253,9 +267,14 @@ export function readDraft(reply: string, script: string, language: Language = 'e
     if (key && !people.has(key)) people.set(key, { name, role: ROLES.find((r) => r === entry.role) ?? 'narrator' });
   }
 
+  const silentWords = silent.map(([from, to]) => wordsOf(blankNotes(script).slice(from, to)).map((w) => w.key)).filter((keys) => keys.length);
+  const withoutSilent = (line: Word[]) => {
+    const keys = silentWords.find((all) => all.length <= line.length && all.every((key, i) => key === line[i].key));
+    return keys ? line.slice(keys.length) : line;
+  };
   const flat = asArray(data.scenes).slice(0, 60).flatMap((scene, s) =>
     asArray(scene.lines).slice(0, 300).map((line) => ({
-      scene: s, speaker: tidy(line.speaker, 60), words: wordsOf(typeof line.text === 'string' ? line.text : ''),
+      scene: s, speaker: tidy(line.speaker, 60), words: withoutSilent(wordsOf(typeof line.text === 'string' ? line.text : '')),
       effect: EFFECTS.find((e) => e === line.effect),
     })),
   ).filter((line) => line.words.length > 0).slice(0, 400);
@@ -389,6 +408,49 @@ export function readDraft(reply: string, script: string, language: Language = 'e
   for (const quote of spoken.matchAll(/[“"]([^“”"\n]{2,400})[”"]/g)) {
     const inside = words.flatMap((w, i) => (w.start > quote.index && w.end < quote.index + quote[0].length ? [i] : []));
     if (inside.length > 1 && !inside.some((i) => covered.has(i))) problems.push(`This speech is missing: ${JSON.stringify(quote[1].slice(0, 120))}`);
+  }
+
+  if (!hasLabels) {
+    const teller = narrator();
+    const inQuote = (at: number) => quotes.findIndex(([from, to]) => at > from && at < to);
+    // One line that holds speech and story text, such as "Sir," said the porter, "wait.", is divided where the quotes are.
+    for (const scene of scenes) {
+      scene.lines = scene.lines.flatMap((line) => {
+        const mine = words.filter((w) => w.start >= line.at).slice(0, wordsOf(line.text).length);
+        if (mine.map((w) => w.key).join(' ') !== nameKey(line.text)) return [line]; // Something inside was left out.
+        const parts: Word[][] = [];
+        for (const w of mine) {
+          if (parts.length && inQuote(parts.at(-1)![0].start) === inQuote(w.start)) parts.at(-1)!.push(w);
+          else parts.push([w]);
+        }
+        if (parts.length < 2) return [line];
+        return parts.map((part, i) => ({
+          ...line, speaker: inQuote(part[0].start) < 0 ? teller : line.speaker,
+          text: sourceText(spoken, part[0].start, part.at(-1)!.end), effect: i ? undefined : line.effect, at: part[0].start,
+        }));
+      });
+    }
+    // "Sir," said the porter, "wait." is one person speaking, and the words in between say who.
+    const all = scenes.flatMap((scene) => scene.lines);
+    quotes.slice(1).forEach(([from, to], i) => {
+      const [before, end] = quotes[i];
+      const between = spoken.slice(end, from);
+      if (between.length > 60 || !/[,،]\s*["“”]$/.test(spoken.slice(before, end)) || !/^[^\n.!?।॥]+,\s*$/.test(between)) return;
+      const said = all.filter((l) => (l.at > before && l.at < end) || (l.at > from && l.at < to));
+      const tag = ` ${nameKey(between)} `;
+      const named = [...people.keys()].filter((key) => key !== teller && tag.includes(` ${key} `));
+      const guesses = [...new Set(said.map((l) => l.speaker))].filter((key) => key !== teller);
+      const speaker = named.length === 1 ? named[0] : guesses.length === 1 && !named.length ? guesses[0] : undefined;
+      if (speaker) for (const l of said) l.speaker = speaker;
+      // "she said" names nobody, so there it is enough that both sides have the same speaker.
+      const agreed = guesses.length === 1 && said.every((l) => l.speaker === guesses[0]) && (language !== 'en-IN' || /\b(?:he|she|they|i|we)\b/i.test(between));
+      if (!named.length && !agreed) problems.push(`The words ${JSON.stringify(between.trim().replace(/,$/, ''))} say who speaks on both sides of them. Give both parts to that person, with an entry in the characters list under that name.`);
+    });
+    // Speech between quotes is not the narrator's.
+    for (const line of all) {
+      if (line.speaker !== teller || wordsOf(line.text).length < 3 || inQuote(line.at) < 0) continue;
+      problems.push(`The narrator was given these words, but someone in the story says them: ${JSON.stringify(line.text.slice(0, 120))}. Give them to that person, with an entry in the characters list.`);
+    }
   }
 
   // A sound named in a note belongs where the note is, whatever the model chose.
@@ -549,6 +611,10 @@ export async function analyzeScript(rawScript: string, language: Language, visit
   if (!draft) throw new AppError(502, 'We could not read this script clearly. Try writing each line as "Name: words" and send it again.');
 
   draft.characters = draft.characters.map((person) => ({ ...person, ...voices.get(nameKey(person.name)) }));
+  if (voices.size) {
+    // The studio already wrote each sound into this script, such as "(bell)". Any other sound is a guess.
+    for (const line of draft.scenes.flatMap((scene) => scene.lines)) if (line.effect && !script.includes(`(${line.effect})`)) line.effect = undefined;
+  }
   const built = buildEpisode(draft, language);
   // Scripts with a list of voices were already directed line by line. Plain stories were not.
   const episode = voices.size ? built : await addFeelings(built, visitor);
