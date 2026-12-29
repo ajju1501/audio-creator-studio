@@ -90,7 +90,7 @@ Scripts, edits and voices are saved in your browser. The server keeps finished r
 
 ## Checks
 
-- `npm test` runs 147 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
+- `npm test` runs 160 tests with a local stand-in for Sarvam. It needs no key and uses no credits.
 - `npm run typecheck`
 
 ## Sample stories and voice test
